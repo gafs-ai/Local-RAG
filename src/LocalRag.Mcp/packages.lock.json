@@ -133,7 +133,7 @@
       "localrag.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "LocalRag.Core": "[0.26.10, )",
+          "LocalRag.Core": "[0.26.11, )",
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
           "PdfPig": "[0.1.16, )",
           "SurrealDb.Net": "[1.0.1, )",

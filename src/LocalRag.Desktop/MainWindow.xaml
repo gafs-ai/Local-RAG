@@ -196,6 +196,7 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="推奨モデル 言語モデル: Gemma, Embeddingモデル: nomic" TextWrapping="Wrap" Foreground="#526477" Margin="0,4,0,0" />
+                        <TextBlock Text="重要：モデルをロードした直後に、タスク マネージャーでPC全体のメモリ使用率を確認してください。75%を超えていたら、取り込みを始める前に小さいモデルに替えるか他のアプリを閉じ、もう一度確認してください。" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,4,0,0" />
                         <TextBlock Text="接続先を編集した後は「接続状態」の「接続確認・モデル一覧更新」で一覧を更新し、設定を保存してください。言語モデルとEmbeddingモデルは別のサーバーを選べます。" TextWrapping="Wrap" Foreground="#526477" Margin="0,4,0,0" />
                         <TextBlock Text="SurrealDB" FontSize="18" FontWeight="SemiBold" Margin="0,16,0,6" />
                         <CheckBox x:Name="AutoStartDbBox" Content="SurrealDBが起動していなければ自動起動する" Margin="0,6" />

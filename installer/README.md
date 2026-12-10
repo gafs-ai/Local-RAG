@@ -1,6 +1,8 @@
-# Local RAG バージョン0.26.10
+# Local RAG バージョン0.26.11
 
 PC内のExcel・CSV・PDF・Word・テキスト・Markdown・ソースコードを検索するWindows 11 x64向けアプリです。
+
+**重要：モデルをロードした直後にPC全体のメモリ使用率が75%を超えると、処理中にメモリ不足になる危険が高まります。** 取り込みや検索を始める前に不要なアプリを閉じるか、小さいモデルに切り替えて使用率を再確認してください。[確認手順](Documents/QuickStart.md#2-lemonadeでモデルをダウンロードする)
 
 まずは[クイックスタート](Documents/QuickStart.md)に従って、モデルサーバーとモデルを準備してください。**Lemonade Serverを推奨**します。Intel NPUを使う場合はOpenVINO Model Serverを利用でき、LM Studioにも対応しています。複数サーバーの併用も可能です。Local RAGでは、監視フォルダ、言語モデルと接続先、Embeddingモデルと接続先を設定すれば始められます。.NETランタイムは同梱しています。
 
