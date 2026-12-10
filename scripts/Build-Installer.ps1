@@ -1,32 +1,16 @@
 param(
     [Parameter(Mandatory)][string]$DistributionDirectory,
-    [string]$WixPath = 'C:/Program Files/WiX Toolset v5.0/bin/wix.exe',
-    [string]$UiExtension,
+    [string]$ToolchainDirectory,
+    [string]$SourceArchive,
     [switch]$TestPackage
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $distribution = (Resolve-Path -LiteralPath $DistributionDirectory).Path
 $build = Get-Content (Join-Path $distribution 'build-info.json') -Raw | ConvertFrom-Json
-foreach ($required in @('LocalRag.Desktop.exe','LocalRag.Mcp.exe','coreclr.dll','hostfxr.dll','LICENSE','Documents/QuickStart.md')) {
+foreach ($required in @('LocalRag.Desktop.exe','LocalRag.Mcp.exe','coreclr.dll','hostfxr.dll','LICENSE','Documents/QuickStart.md','ThirdPartyNotices/WiX-7.0.1-LICENSE.txt','ThirdPartyNotices/WiX-7.0.1-NOTICE.txt')) {
     if (!(Test-Path -LiteralPath (Join-Path $distribution $required))) { throw "Self-contained distribution missing: $required" }
 }
-if (!$UiExtension) { $UiExtension = Join-Path $repo '.local/.wix/extensions/WixToolset.UI.wixext/5.0.2/wixext5/WixToolset.UI.wixext.dll' }
-if (!(Test-Path -LiteralPath $UiExtension)) { throw 'Install WixToolset.UI.wixext/5.0.2 in .local first (see Documents/Distribution.md).' }
-# The shipped notices and corresponding source cover this exact WiX release.
-# Check file metadata before invoking a custom tool path.
-foreach ($tool in @($WixPath, $UiExtension)) {
-    $versionInfo = (Get-Item -LiteralPath $tool).VersionInfo
-    if ($versionInfo.FileVersionRaw -ne [version]'5.0.2.0') {
-        throw "Expected WiX Toolset and UI extension 5.0.2. Check the tool path: $tool"
-    }
-}
-$wixSource = Join-Path $repo '.local/installer-tools/WiX-5.0.2-source.zip'
-if (!(Test-Path -LiteralPath $wixSource)) {
-    New-Item -ItemType Directory -Force (Split-Path $wixSource -Parent) | Out-Null
-    Invoke-WebRequest -Uri 'https://codeload.github.com/wixtoolset/wix/zip/aa65968c419420d32e3e1b647aea0082f5ca5b78' -OutFile $wixSource
-}
-if ((Get-FileHash -LiteralPath $wixSource -Algorithm SHA256).Hash -ne 'AC593BF21864D9AD4B44720A702DAE3651A51D199CFD5AEE080AAA1286AB72F1') { throw 'WiX source checksum mismatch.' }
 $suffix = if ($TestPackage) { '-Test' } else { '' }
 $product = "Local RAG$suffix"
 $folder = "LocalRAG$suffix"
@@ -34,6 +18,8 @@ $upgradeCode = if ($TestPackage) { '9D379613-0BED-47BE-87BF-64796E08F8A0' } else
 $out = Split-Path $distribution -Parent
 $work = Join-Path $out "installer$suffix"
 New-Item -ItemType Directory -Force $work | Out-Null
+if (!$ToolchainDirectory) { $ToolchainDirectory = Join-Path $repo '.local/wix7-source/toolchain' }
+$tools = & (Join-Path $repo 'scripts/Get-WixSourceBuild.ps1') -ToolchainDirectory $ToolchainDirectory -SourceArchive $SourceArchive -OutputDirectory $work
 $msi = Join-Path $out "LocalRAG-$($build.Version)$suffix-win-x64.msi"
 $version = ([version]($build.Version -split '-')[0]).ToString()
 function EscapeXml([string]$value) { [Security.SecurityElement]::Escape($value) }
@@ -56,13 +42,12 @@ foreach ($file in Get-ChildItem -LiteralPath $distribution -File -Recurse | Sort
     $dirId = $directoryIds[[IO.Path]::GetDirectoryName($relative)]
     $components.Add("<Component Id=`"$id`" Directory=`"$dirId`" Guid=`"$(ComponentGuid $relative)`"><RegistryValue Root=`"HKCU`" Key=`"Software\GAFS\$folder\Installer`" Name=`"$id`" Type=`"integer`" Value=`"1`" KeyPath=`"yes`"/><File Id=`"f$id`" Source=`"$(EscapeXml $file.FullName)`" /></Component>")
 }
-# WixUI embeds native code in the MSI. Ship its unchanged corresponding source and license.
-foreach ($sourceFile in @($wixSource,(Join-Path $repo 'installer/WiX-5.0.2-LICENSE.txt'),(Join-Path $repo 'installer/WiX-5.0.2-NOTICE.txt'))) {
-    $relative = 'ThirdPartyNotices\' + [IO.Path]::GetFileName($sourceFile)
-    if (Test-Path -LiteralPath (Join-Path $distribution $relative)) { continue }
-    $id = StableId "installer:$relative"
-    $components.Add("<Component Id=`"$id`" Directory=`"$($directoryIds['ThirdPartyNotices'])`" Guid=`"$(ComponentGuid $relative)`"><RegistryValue Root=`"HKCU`" Key=`"Software\GAFS\$folder\Installer`" Name=`"$id`" Type=`"integer`" Value=`"1`" KeyPath=`"yes`"/><File Id=`"f$id`" Source=`"$(EscapeXml $sourceFile)`" /></Component>")
-}
+# The installation includes the sources of the WiX UI resources it uses.
+$sourceFile = $tools.Source
+$relative = 'ThirdPartyNotices\' + [IO.Path]::GetFileName($sourceFile)
+if (Test-Path -LiteralPath (Join-Path $distribution $relative)) { throw "Installer source is already present in the distribution: $relative" }
+$id = StableId "installer:$relative"
+$components.Add("<Component Id=`"$id`" Directory=`"$($directoryIds['ThirdPartyNotices'])`" Guid=`"$(ComponentGuid $relative)`"><RegistryValue Root=`"HKCU`" Key=`"Software\GAFS\$folder\Installer`" Name=`"$id`" Type=`"integer`" Value=`"1`" KeyPath=`"yes`"/><File Id=`"f$id`" Source=`"$(EscapeXml $sourceFile)`" /></Component>")
 # Per-user components need HKCU key paths and explicit removal of empty directories.
 foreach ($entry in $directoryIds.GetEnumerator()) {
     $id = StableId "cleanup:$($entry.Key)"
@@ -105,10 +90,12 @@ $source = @"
   <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
 $logonProperties
   <Property Id="INSTALLFOLDER" Secure="yes"><RegistrySearch Id="ReadInstallFolder" Root="HKCU" Key="Software\GAFS\$folder\Installer" Name="InstallDirectory" Type="raw" Bitness="always64" /></Property>
+  <!-- Keep the shared Programs directory outside MSI's directory cleanup. -->
+  <SetProperty Id="INSTALLFOLDER" Action="SetDefaultInstallFolder" Value="[LocalAppDataFolder]Programs\$folder" Before="CostInitialize" Sequence="both" Condition="NOT INSTALLFOLDER" />
   <Property Id="WINDOWSBUILD"><RegistrySearch Id="ReadWindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64" /></Property>
   <Launch Condition="Installed OR (VersionNT64 AND WINDOWSBUILD &gt;= 22000)" Message="Windows 11（64ビット）が必要です。" />
   <Icon Id="AppIcon" SourceFile="$icon" />
-  <StandardDirectory Id="LocalAppDataFolder"><Directory Id="ProgramsFolder" Name="Programs"><Directory Id="INSTALLFOLDER" Name="$folder" /></Directory></StandardDirectory>
+  <StandardDirectory Id="LocalAppDataFolder"><Directory Id="INSTALLFOLDER" Name="$folder-Application" /></StandardDirectory>
   <StandardDirectory Id="ProgramMenuFolder"><Directory Id="MenuFolder" Name="$product" /></StandardDirectory>
   <Component Id="StartMenu" Directory="MenuFolder" Guid="*">
    <RegistryValue Root="HKCU" Key="Software\GAFS\$folder\Installer" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
@@ -125,7 +112,16 @@ $logonProperties
 "@
 $wxs = Join-Path $work 'LocalRAG.wxs'
 [IO.File]::WriteAllText($wxs,$source,[Text.UTF8Encoding]::new($false))
-& $WixPath build $wxs -arch x64 -culture ja-JP -ext $UiExtension -out $msi
+$candidateMsi = Join-Path $work ([IO.Path]::GetFileName($msi))
+& $tools.Wix build $wxs -arch x64 -culture ja-JP -ext $tools.UI -out $candidateMsi
 if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+$validationLog = Join-Path $work 'ice-validation.log'
+& $tools.Wix msi validate $candidateMsi *> $validationLog
+if ($LASTEXITCODE -ne 0) {
+    $firstError = Select-String -LiteralPath $validationLog -Pattern 'error WIX' | Select-Object -First 1
+    throw "Windows Installer ICE validation failed. $firstError (log: $validationLog)"
+}
+Write-Output "Windows Installer ICE validation: $validationLog"
+[IO.File]::Move($candidateMsi, $msi, $true)
 Get-FileHash -LiteralPath $msi -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)" } | Set-Content "$msi.sha256" -Encoding ascii
 Write-Output "Installer: $msi"

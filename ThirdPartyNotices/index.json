@@ -447,14 +447,14 @@
   },
   {
     "Name": "WiX UI",
-    "Version": "5.0.2",
+    "Version": "7.0.1",
     "License": "MS-RL",
     "Scope": "インストーラに組み込み",
-    "Description": "アプリ本体とは別のライセンスです。MSIには対応ソースも同梱します。",
-    "Source": "https://github.com/wixtoolset/wix/tree/aa65968c419420d32e3e1b647aea0082f5ca5b78",
+    "Description": "GAFS Inc.がWiXのソースから日本語インストール画面をビルドしています。MSIにはUIの対応ソースとライセンス原文を同梱します。",
+    "Source": "https://github.com/wixtoolset/wix/tree/642f1a0f7c857ffa4fc9fa3f9d1433aab895dd29",
     "Files": [
-      "WiX-5.0.2-LICENSE.txt",
-      "WiX-5.0.2-NOTICE.txt"
+      "WiX-7.0.1-LICENSE.txt",
+      "WiX-7.0.1-NOTICE.txt"
     ]
   },
   {

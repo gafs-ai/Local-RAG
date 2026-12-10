@@ -1,0 +1,9 @@
+The Japanese installation dialogs are built from the WiX Toolset UI extension 7.0.1 sources.
+Copyright (c) .NET Foundation and contributors. Microsoft Reciprocal License (MS-RL).
+The GAFS Inc. Windows x64 MSI toolchain is an independent source build.
+Upstream revision: 642f1a0f7c857ffa4fc9fa3f9d1433aab895dd29
+Upstream: https://github.com/wixtoolset/wix/tree/642f1a0f7c857ffa4fc9fa3f9d1433aab895dd29
+
+The MSI installs the UI sources and build adaptations in WiX-7.0.1-source.zip
+and the original license in WiX-7.0.1-LICENSE.txt. The compiler, the Windows
+SDK validation tools and the Visual Studio build tools run on the build host.

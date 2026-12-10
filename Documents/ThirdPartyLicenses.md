@@ -8,7 +8,9 @@ Lemonade Serverとモデルは別途導入します。Lemonadeのライセンス
 
 0.26.7では別途導入するOpenVINO Model Server（OVMS）とLM Studioにも接続できます。OVMSの上流プロジェクトは[Apache-2.0](https://github.com/openvinotoolkit/model_server/blob/main/LICENSE)、LM Studioは[配布元の利用条件](https://lmstudio.ai/app-terms)に従います。llmster・lms・推論ランタイム・モデルも含め、実際に導入する製品と版の条件を確認してください。これらの製品本体はLocal RAGに同梱せず、公開API／CLIを利用します。アプリのライセンス画面にも外部依存の通知を収録します。
 
-UTF.Unknownは配布元が示す選択肢のうちGPL第3版を適用し、元のライセンス表示も残しています。WiXのMSI内コードに対応するソースZIPとMS-RL原文はMSIに同梱します。Local RAGの対応ソースは同じGitタグと、クリーンなビルドから生成されるソースZIPで提供します。
+UTF.Unknownは配布元が示す選択肢のうちGPL第3版を適用し、元のライセンス表示も残しています。Local RAGの対応ソースは同じGitタグと、クリーンなビルドから生成されるソースZIPで提供します。
+
+日本語インストール画面には、GAFS Inc.がWiX 7.0.1のソースからビルドしたWiX UIを使用しています。インストール先の `ThirdPartyNotices` フォルダで、UIの対応ソースとビルド時の変更（`WiX-7.0.1-source.zip`）、MS-RL原文、権利表示を確認できます。
 
 以下はこの版でレビューした一覧です。ランタイムやNuGet依存の版が変わった場合、配布スクリプトは更新漏れを検出します。
 
@@ -57,7 +59,7 @@ UTF.Unknownは配布元が示す選択肢のうちGPL第3版を適用し、元�
 | [microsoft.netcore.app.runtime.win-x64](https://github.com/dotnet/dotnet) | 10.0.16 | MIT / 同梱第三者通知 | 自己完結型配布に同梱 | [原文](../ThirdPartyNotices/microsoft.netcore.app.runtime.win-x64-10.0.16-LICENSE.TXT) / [原文](../ThirdPartyNotices/microsoft.netcore.app.runtime.win-x64-10.0.16-THIRD-PARTY-NOTICES.TXT) |
 | [microsoft.aspnetcore.app.runtime.win-x64](https://github.com/dotnet/dotnet) | 10.0.16 | MIT / 同梱第三者通知 | 自己完結型配布に同梱 | [原文](../ThirdPartyNotices/microsoft.aspnetcore.app.runtime.win-x64-10.0.16-LICENSE.txt) / [原文](../ThirdPartyNotices/microsoft.aspnetcore.app.runtime.win-x64-10.0.16-THIRD-PARTY-NOTICES.TXT) |
 | [microsoft.windowsdesktop.app.runtime.win-x64](https://github.com/dotnet/dotnet) | 10.0.16 | MIT / 同梱第三者通知 | 自己完結型配布に同梱 | [原文](../ThirdPartyNotices/microsoft.windowsdesktop.app.runtime.win-x64-10.0.16-LICENSE) |
-| [WiX UI](https://github.com/wixtoolset/wix/tree/aa65968c419420d32e3e1b647aea0082f5ca5b78) | 5.0.2 | MS-RL | インストーラに組み込み | [原文](../ThirdPartyNotices/WiX-5.0.2-LICENSE.txt) / [原文](../ThirdPartyNotices/WiX-5.0.2-NOTICE.txt) |
+| [WiX UI](https://github.com/wixtoolset/wix/tree/642f1a0f7c857ffa4fc9fa3f9d1433aab895dd29) | 7.0.1 | MS-RL | インストーラに組み込み | [原文](../ThirdPartyNotices/WiX-7.0.1-LICENSE.txt) / [権利表示](../ThirdPartyNotices/WiX-7.0.1-NOTICE.txt) |
 | [SurrealDB Server](https://github.com/surrealdb/surrealdb/blob/v4.0.2/LICENSE) | 4.0.2 | Business Source License 1.1 | 初回に別途ダウンロード・別プロセス | [原文](../ThirdPartyNotices/SurrealDB-4.0.2-LICENSE.txt) |
 | [Python](https://www.python.org/downloads/release/python-31411/) | 3.14.11 | PSF-2.0 / 同梱第三者通知 | 必要時に別途ダウンロード | [原文](../ThirdPartyNotices/Python-3.14.11-LICENSE.txt) |
 | [tree-sitter](https://pypi.org/project/tree-sitter/0.27.0/) | 0.27.0 | MIT | 必要時に別途ダウンロード | [原文](../ThirdPartyNotices/tree-sitter-0.27.0-LICENSE.txt) |

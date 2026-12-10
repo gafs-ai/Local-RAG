@@ -12,26 +12,38 @@
 
 ## 作成
 
-WiX本体とUI拡張には、5系列の最終安定版である5.0.2を使用します。公式バイナリの保守費契約はWiX 6で導入され、7ではビルド時に同意が必要になりました。このプロジェクトのMSI作成スクリプトは、実行前に本体と拡張の版を確認します。WiX 5に対する一般向けセキュリティ修正の提供は2026年2月5日に終了しています。[保守費契約](https://docs.firegiant.com/wix/osmf/)・[WiXのサポート期間](https://docs.firegiant.com/wix/)
+### 初回に用意するもの
 
-Windows上で.NET SDK（`global.json`指定版）、PowerShell 7、WiX Toolset 5.0.2を使用します。日本語UI拡張も5.0.2に固定します。配布用ランタイムは検証・ライセンス確認済みの.NET 10.0.16に`Package.ps1`で固定し、SDKのパッチ更新による暗黙の切り替えを防ぎます。ランタイムを更新する場合は動作確認と第三者通知の更新を併せて行ってください。
+Windows 11 x64のビルド用PCに次を用意します。
+
+- PowerShell 7、Git、[global.json](../global.json)で指定された.NET SDK。
+- Visual Studio Build ToolsのMSVC x64/x86 C++ビルドツール。検証にはBuild Tools 2022のv143を使用しました。
+- Windows SDKのC++ヘッダー、x64ライブラリ、Windows Installer開発ツール。検証したSDKは10.0.26100.0です。SDKの `bin/<SDKバージョン>/x86/` にある `MsiVal2-x86_en-us.msi` と付属CABから、署名を検証してICE検証用データを取り出します。
+
+リポジトリ直下で一度だけ次を実行します。固定コミットのWiX 7.0.1ソースZIPを取得し、SHA-256を照合して、Windows x64 MSIの作成に使うWiX本体と日本語UI拡張をソースからビルドします。ソースZIPは `.local/wix7-source/wix-7.0.1-source.zip`、再利用するツール一式は `.local/wix7-source/toolchain` に保存されます。[ビルド内容とライセンス条件](WiXSourceBuild.md)
 
 ```powershell
-New-Item -ItemType Directory -Force .local | Out-Null
-Push-Location .local
-& 'C:/Program Files/WiX Toolset v5.0/bin/wix.exe' extension add WixToolset.UI.wixext/5.0.2
-Pop-Location
-./scripts/Package.ps1 # VERSIONから版番号を取得
-# 表示された配布フォルダを指定
-./scripts/Build-Installer.ps1 -DistributionDirectory '<配布フォルダ>'
-./scripts/Package-Plugin.ps1 -DistributionDirectory '<配布フォルダ>'
+./scripts/Build-WixFromSource.ps1
 ```
 
-WiXの場所を変更した場合は `-WixPath`、UI拡張は `-UiExtension` で指定できます。MSIとプラグインZIPにSHA-256ファイルを生成します。配布用のビルド出力は `.local/package-build` へ分離します。
+### 配布物を作成する
 
-MSI作成の初回にはWiX 5.0.2の固定コミットの対応ソースを取得し、SHA-256を照合します。MSI内のWiX UIコードに対応するソースとMS-RLライセンスは、インストール先の `ThirdPartyNotices` に同梱します。
+```powershell
+./scripts/Package.ps1
+$distribution = '<Package.ps1で作成したartifacts配下のLocalRAG-版番号-win-x64フォルダ>'
+./scripts/Build-Installer.ps1 -DistributionDirectory $distribution
+./scripts/Package-Plugin.ps1 -DistributionDirectory $distribution
+```
 
-表示・Gitタグ・配布物名・MSI・.NET・プラグインのバージョンはVERSIONに合わせます。ソースが未コミットなら内部評価用とし、対応ソースZIPは作成しません。クリーンなソースからは同じコミットの対応ソースZIPを生成します。依存関係とライセンス一覧の一致もパッケージ作成時に検査します。
+ビルドスクリプトを更新したときや別の場所にツールを作る場合は、`Build-WixFromSource.ps1 -OutputDirectory <未作成のフォルダ>` で作成し、`Build-Installer.ps1 -DistributionDirectory $distribution -ToolchainDirectory <同じフォルダ>` で指定します。MSI作成時には、ツール一式とビルドスクリプトのSHA-256をビルド記録と照合します。
+
+取得済みのソースZIPを別の場所に保管している場合は、両スクリプトの `-SourceArchive` に同じZIPを指定できます。
+
+ビルド後に再利用するのはソースZIPとツール一式です。`.local/wix7-source/buildwork` 内の各回の中間ファイルは、動作確認後に削除できます。
+
+インストール先の `ThirdPartyNotices/WiX-7.0.1-source.zip` には、MSIに組み込むWiX UIのソース・素材・自前ビルドスクリプトを収録します。MS-RLライセンスと権利表示も同じフォルダに配布します。MSIとプラグインZIPにはSHA-256ファイルを生成します。Local RAG本体に同梱する.NETランタイムは `Package.ps1` で10.0.16に固定しています。ランタイム更新時には動作と第三者通知を併せて検証してください。
+
+表示・Gitタグ・配布物名・MSI・.NET・プラグインのバージョンはVERSIONに合わせます。公開用のLocal RAG本体の対応ソースZIPは、クリーンな作業ツリーから同じコミットの内容で作成します。未コミットの変更を含むパッケージは内部評価用です。依存関係とライセンス一覧の一致もパッケージ作成時に検査します。
 
 ## プラグイン
 
@@ -43,7 +55,23 @@ MSI作成の初回にはWiX 5.0.2の固定コミットの対応ソースを取�
 
 0.26.8以降のアプリは、公開GitHub Releasesの最新版を24時間ごとに確認します。配布物の検証後、正式リリースとして公開し、正しい版を「Latest」にしてください。下書き・プレリリースは通知しません。[更新通知の仕様](UpdateNotifications.md)も参照してください。0.26.7以前の利用者には、この機能がないため別途更新を案内します。
 
-自動テスト、MSIのインストール・更新・削除、アプリ起動、ヘルプ表示を確認します。`Build-Installer.ps1 -TestPackage` は通常版と異なる製品名・UpgradeCodeを持つ専用パッケージを作り、実利用のインストールを更新せず検証できます。
+自動テストに加え、日本語MSIの新規導入・更新・削除を検証します。`-TestPackage` で作成する「Local RAG-Test」は通常版と別の製品として登録されます。前版の検証用MSIと、それより高い製品バージョンの検証用MSIを用意し、次の順に実行します。
+
+```powershell
+./scripts/Build-Installer.ps1 -DistributionDirectory $distribution -TestPackage
+$previous = '<前版のLocalRAG-版番号-Test-win-x64.msi>'
+$candidate = '<今回のLocalRAG-版番号-Test-win-x64.msi>'
+./scripts/Test-InstallerStartup.ps1 -Installer $candidate
+./scripts/Test-Installer.ps1 -Installer $previous -Action Install -WixUiVersion 5.0.2
+./scripts/Test-Installer.ps1 -Installer $candidate -Action Upgrade -WixUiVersion 7.0.1
+./scripts/Test-Installer.ps1 -Installer $candidate -Action Uninstall -WixUiVersion 7.0.1
+./scripts/Test-Installer.ps1 -Installer $candidate -Action Install -UseDefaultInstallDirectory
+./scripts/Test-Installer.ps1 -Installer $candidate -Action Uninstall -UseDefaultInstallDirectory
+```
+
+`-WixUiVersion` には各MSIが同梱するWiX UIの版を指定します。上記はWiX 5で作成した前版からの移行例です。検証では、開始ダイアログの日本語文字列、更新後の製品登録・ショートカット・通知ファイル、削除後の試験データ保持を確認します。ログは `.local/installer-test` に出力されます。アプリの起動とヘルプ表示も確認してください。
+
+MSIの作成時にWindows InstallerのICE検査を実行します。結果は配布用フォルダの隣にある `installer/ice-validation.log` と `installer-Test/ice-validation.log` に記録します。エラーが出た場合は配布用MSIの更新を中止します。
 
 生成直後のMSIはコード署名されていません。公開時の署名・SmartScreen表示と、.NET未導入のクリーンなWindows 11 PCでの初回導入、Lemonade／モデル導入を含む確認は別途必要です。GPLの対応ソースと依存ライセンスも併せて用意します。
 
