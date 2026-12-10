@@ -1,7 +1,7 @@
 # Rebuild the embedded inventory from reviewed notices. New dependencies require license review.
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot -Parent
-$root = Join-Path $repo 'ThirdPartyNotices'
+$sourceDirectory = Split-Path $PSScriptRoot -Parent
+$root = Join-Path $sourceDirectory 'ThirdPartyNotices'
 $entries = [Collections.Generic.List[object]]::new()
 function Add-Entry($name,$version,$license,$scope,$description,$source,$files) {
     foreach($file in $files) { if(!(Test-Path -LiteralPath (Join-Path $root $file))) { throw "Missing reviewed notice: $file" } }
@@ -28,7 +28,7 @@ foreach($pack in @('microsoft.netcore.app.runtime.win-x64','microsoft.aspnetcore
 Add-Entry 'WiX UI' '7.0.1' 'MS-RL' 'インストーラに組み込み' 'GAFS Inc.がWiXのソースから日本語インストール画面をビルドしています。MSIにはUIの対応ソースとライセンス原文を同梱します。' 'https://github.com/wixtoolset/wix/tree/642f1a0f7c857ffa4fc9fa3f9d1433aab895dd29' @('WiX-7.0.1-LICENSE.txt','WiX-7.0.1-NOTICE.txt')
 Add-Entry 'SurrealDB Server' '4.0.2' 'Business Source License 1.1' '初回に別途ダウンロード・別プロセス' 'SurrealDb.NetクライアントのApache-2.0とは異なります。追加利用許諾・制限・Change Dateは原文を確認してください。本体インストーラにDB実行ファイルは含めません。' 'https://github.com/surrealdb/surrealdb/blob/v4.0.2/LICENSE' @('SurrealDB-4.0.2-LICENSE.txt')
 Add-Entry 'Python' '3.14.11' 'PSF-2.0 / 同梱第三者通知' '必要時に別途ダウンロード' 'Pythonおよび構文解析用の実行環境。取得アーカイブにもライセンスを保持します。' 'https://www.python.org/downloads/release/python-31411/' @('Python-3.14.11-LICENSE.txt')
-foreach($package in Get-Content (Join-Path $repo 'src/LocalRag.Infrastructure/TreeSitterPackages.json') -Raw | ConvertFrom-Json) {
+foreach($package in Get-Content (Join-Path $sourceDirectory 'LocalRag.Infrastructure/TreeSitterPackages.json') -Raw | ConvertFrom-Json) {
     Add-Entry $package.Name $package.Version 'MIT' '必要時に別途ダウンロード' '構文解析と各言語の文法。ダウンロードするwheelにも元のライセンスが含まれます。' ("https://pypi.org/project/"+$package.Name+"/"+$package.Version+"/") @("$($package.Name)-$($package.Version)-LICENSE.txt")
 }
 Add-Entry 'Lemonade Server' '' 'Apache-2.0 / 同梱第三者通知' '利用者が別途インストール' '本体には同梱しません。表示する原文は2026-11-06時点の上流LICENSEです。実際に利用する版・推論バックエンドの通知も確認してください。' 'https://github.com/lemonade-sdk/lemonade/blob/main/LICENSE' @('Lemonade-LICENSE.txt')

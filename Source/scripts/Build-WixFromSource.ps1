@@ -6,7 +6,7 @@ param(
     [string]$WorkDirectory
 )
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $cache = Join-Path $repo '.local/wix7-source'
 $commit = '642f1a0f7c857ffa4fc9fa3f9d1433aab895dd29'
 $sourceHash = 'B1DDEFD9E957C219CDB945855282462C377D839039D2942E745BABEF3F44C722'

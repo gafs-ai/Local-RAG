@@ -26,9 +26,9 @@ MS-RL第3条は、WiXのコードを含むファイルを配布する際に、�
 
 ## 今回ビルドした範囲
 
-固定ソースからWindows x64 MSI用のCLI・バックエンド・日本語と英語のUI拡張を作成した。生成した8個の.NETプロジェクトの復元記録はいずれも外部NuGetパッケージ0件だった。WiX公式NuGet、WixInternal、FireGiant製品、強名署名サービスに依存しない。ビルドには対象コミット・入力ZIP・ビルドスクリプトと生成物のSHA-256を記録する。[ビルドスクリプト](../scripts/Build-WixFromSource.ps1)
+固定ソースからWindows x64 MSI用のCLI・バックエンド・日本語と英語のUI拡張を作成した。生成した8個の.NETプロジェクトの復元記録はいずれも外部NuGetパッケージ0件だった。WiX公式NuGet、WixInternal、FireGiant製品、強名署名サービスに依存しない。ビルドには対象コミット・入力ZIP・ビルドスクリプトと生成物のSHA-256を記録する。[ビルドスクリプト](../Source/scripts/Build-WixFromSource.ps1)
 
-ネイティブの `wixnative.exe` とUIライブラリに入る `uica.dll` は、WiXのC++ソース、同梱ソースのdutilとwcautil、MSVC、Windows SDKから生成する。CRTは静的リンクで、ビルドした2ファイルの動的インポートはWindows標準DLLのみだった。ビルドで利用するICE検証データは、Windows SDKの署名済みMSIとCABから取得する。[ネイティブビルド](../scripts/wix-source/Build-Native.ps1)・[検証データの取得](../scripts/wix-source/Get-SdkValidationCubes.ps1)・[Windows Installerの検証ツール](https://learn.microsoft.com/en-us/windows/win32/msi/msival2-exe)
+ネイティブの `wixnative.exe` とUIライブラリに入る `uica.dll` は、WiXのC++ソース、同梱ソースのdutilとwcautil、MSVC、Windows SDKから生成する。CRTは静的リンクで、ビルドした2ファイルの動的インポートはWindows標準DLLのみだった。ビルドで利用するICE検証データは、Windows SDKの署名済みMSIとCABから取得する。[ネイティブビルド](../Source/scripts/wix-source/Build-Native.ps1)・[検証データの取得](../Source/scripts/wix-source/Get-SdkValidationCubes.ps1)・[Windows Installerの検証ツール](https://learn.microsoft.com/en-us/windows/win32/msi/msival2-exe)
 
 ## 日本語MSIの検証（2026年12月10日）
 

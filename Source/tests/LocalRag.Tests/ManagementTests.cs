@@ -158,7 +158,7 @@ public class ManagementTests
         Assert.NotNull(repoRoot);
         var input = Path.Combine(fixture.Root, "inputs");
         Directory.CreateDirectory(input);
-        var files = new[] { "src/LocalRag.Core/ITextRetrieval.cs", "Documents/Release-0.0.0.md" };
+        var files = new[] { "Source/LocalRag.Core/ITextRetrieval.cs", "Documents/Release-0.0.0.md" };
         foreach (var relative in files) File.Copy(Path.Combine(repoRoot.FullName, relative), Path.Combine(input, Path.GetFileName(relative)));
         var management = Defaults() with
         {

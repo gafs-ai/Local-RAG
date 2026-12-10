@@ -1,13 +1,13 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/LocalRag.Core/LocalRag.Core.csproj" />
-    <Project Path="src/LocalRag.Desktop/LocalRag.Desktop.csproj" />
-    <Project Path="src/LocalRag.Diagnostics/LocalRag.Diagnostics.csproj" />
-    <Project Path="src/LocalRag.Infrastructure/LocalRag.Infrastructure.csproj" />
-    <Project Path="src/LocalRag.Mcp/LocalRag.Mcp.csproj" />
-    <Project Path="src/LocalRag.ServerControl/LocalRag.ServerControl.csproj" />
+  <Folder Name="/Source/">
+    <Project Path="Source/LocalRag.Core/LocalRag.Core.csproj" />
+    <Project Path="Source/LocalRag.Desktop/LocalRag.Desktop.csproj" />
+    <Project Path="Source/LocalRag.Diagnostics/LocalRag.Diagnostics.csproj" />
+    <Project Path="Source/LocalRag.Infrastructure/LocalRag.Infrastructure.csproj" />
+    <Project Path="Source/LocalRag.Mcp/LocalRag.Mcp.csproj" />
+    <Project Path="Source/LocalRag.ServerControl/LocalRag.ServerControl.csproj" />
   </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/LocalRag.Tests/LocalRag.Tests.csproj" />
+  <Folder Name="/Source/tests/">
+    <Project Path="Source/tests/LocalRag.Tests/LocalRag.Tests.csproj" />
   </Folder>
 </Solution>

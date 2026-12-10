@@ -12,7 +12,7 @@ if ($config.cwd -notmatch '^(\./|\$\{PLUGIN_(ROOT|DATA)\}($|/))') {
 }
 $exe = $config.command.Replace('${PLUGIN_ROOT}',$plugin)
 if (![IO.Path]::IsPathFullyQualified($exe)) { $exe = Join-Path $plugin $exe }
-$repo = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $data = Join-Path $repo '.local/plugin-package-test-data'
 New-Item -ItemType Directory -Force $data | Out-Null
 '{"Mcp":{"Enabled":false}}' | Set-Content -LiteralPath (Join-Path $data 'settings.json') -Encoding utf8

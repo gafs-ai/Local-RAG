@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/LocalRag.Infrastructure/LocalRag.Infrastructure.csproj" />
-    <ProjectReference Include="../../src/LocalRag.Mcp/LocalRag.Mcp.csproj" />
+    <ProjectReference Include="../../LocalRag.Infrastructure/LocalRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../LocalRag.Mcp/LocalRag.Mcp.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2"><PrivateAssets>all</PrivateAssets></PackageReference>

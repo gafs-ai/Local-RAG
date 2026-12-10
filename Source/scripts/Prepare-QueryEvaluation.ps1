@@ -1,6 +1,6 @@
 param([string]$CorpusDirectory = '.local/structural-evaluation-20261106/corpus', [string]$OutputDirectory = '.local/query-evaluation-20261106')
 $ErrorActionPreference = 'Stop'
-$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $baseline = Get-Content (Join-Path $repository 'Documents/RetrievalEvaluationManifest.json') -Raw | ConvertFrom-Json
 $corpus = [IO.Path]::GetFullPath($CorpusDirectory, $repository)
 $output = [IO.Path]::GetFullPath($OutputDirectory, $repository)

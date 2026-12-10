@@ -1,6 +1,6 @@
 param([string]$OutputDirectory = '.local/pipeline-evaluation')
 $ErrorActionPreference = 'Stop'
-$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $output = [IO.Path]::GetFullPath($OutputDirectory, $repository)
 if (Test-Path -LiteralPath $output) { throw '新しい検証フォルダを指定してください。既存の評価結果は上書きしません。' }
 $manifestPath = Join-Path $repository 'Documents/PipelineEvaluationManifest.json'

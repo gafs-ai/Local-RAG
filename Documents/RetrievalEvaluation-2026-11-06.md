@@ -92,9 +92,9 @@
 通常アプリの保存先とは別の、新しい出力先を指定する。AI設定のディレクトリからモデルと接続先だけを初期設定に読み込む。保存済みの評価設定がある場合はそれを維持し、完了した取り込みは再使用する。評価用DBの既定ポートは18645。同じ評価DBを複数プロセスから同時に起動しない。
 
 ```powershell
-./scripts/Prepare-RetrievalEvaluation.ps1 -OutputDirectory .local/retrieval-evaluation
-dotnet build src/LocalRag.Diagnostics -c Release
-dotnet src/LocalRag.Diagnostics/bin/Release/net10.0-windows/LocalRag.Diagnostics.dll corpus-compare .local/retrieval-evaluation/manifest.json .local/retrieval-evaluation/run <AI設定の保存先> <toolsフォルダ>
+./Source/scripts/Prepare-RetrievalEvaluation.ps1 -OutputDirectory .local/retrieval-evaluation
+dotnet build Source/LocalRag.Diagnostics -c Release
+dotnet Source/LocalRag.Diagnostics/bin/Release/net10.0-windows/LocalRag.Diagnostics.dll corpus-compare .local/retrieval-evaluation/manifest.json .local/retrieval-evaluation/run <AI設定の保存先> <toolsフォルダ>
 ```
 
 初回は取り込みも実行する。診断ツールの20分上限に達した場合は同じ引数で再実行するとチェックポイントから再開する。`comparison.json`に条件別・質問別結果、`trace.jsonl`にモデル入出力が保存される。これらの本文を含む生データは`.local/`に置きGitへ追加しない。

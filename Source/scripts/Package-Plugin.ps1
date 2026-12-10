@@ -5,12 +5,12 @@ param(
     [ValidateSet('Desktop','Portable')][string]$Format = 'Desktop'
 )
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $distribution = (Resolve-Path -LiteralPath $DistributionDirectory).Path
 $build = Get-Content (Join-Path $distribution 'build-info.json') -Raw | ConvertFrom-Json
 if (!(Test-Path -LiteralPath (Join-Path $distribution 'LocalRag.Mcp.exe'))) { throw 'MCP executable is missing.' }
 if ($DataDirectory -and ![IO.Path]::IsPathFullyQualified($DataDirectory)) { throw 'DataDirectory must be absolute.' }
-if (!$OutputDirectory) { $OutputDirectory = Join-Path $repo ('artifacts/plugin-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
+if (!$OutputDirectory) { $OutputDirectory = Join-Path $repo ('.local/artifacts/plugin-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 $plugin = Join-Path $output 'local-rag'
 if (Test-Path -LiteralPath $plugin) { throw 'Choose a fresh output directory.' }
@@ -23,7 +23,7 @@ Get-ChildItem -LiteralPath $distribution -File | Where-Object {
 Copy-Item -LiteralPath (Join-Path $distribution 'ThirdPartyNotices') -Destination $plugin -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'LICENSE'),(Join-Path $repo 'COPYRIGHT') -Destination $plugin
 $assets = New-Item -ItemType Directory -Path (Join-Path $plugin 'assets')
-Copy-Item -LiteralPath (Join-Path $repo 'Assets/Brand/local-rag-512.png'),(Join-Path $repo 'Assets/Brand/local-rag-128.png') -Destination $assets.FullName
+Copy-Item -LiteralPath (Join-Path $repo 'Source/Assets/Brand/local-rag-512.png'),(Join-Path $repo 'Source/Assets/Brand/local-rag-128.png') -Destination $assets.FullName
 $manifest = [ordered]@{
     '$schema' = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
     name = 'local-rag'; version = $(if ($build.SemanticVersion) { $build.SemanticVersion } else { $build.Version })
@@ -67,7 +67,7 @@ if ($Format -eq 'Portable') {
 }
 $mcp | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $plugin $mcpFile) -Encoding utf8
 $skill = New-Item -ItemType Directory -Path (Join-Path $plugin 'skills/search-local-documents')
-Copy-Item -LiteralPath (Join-Path $repo 'plugins/local-rag/skills/search-local-documents/SKILL.md') -Destination $skill.FullName
+Copy-Item -LiteralPath (Join-Path $repo 'Source/plugins/local-rag/skills/search-local-documents/SKILL.md') -Destination $skill.FullName
 @'
 # Local RAG desktop plugin
 

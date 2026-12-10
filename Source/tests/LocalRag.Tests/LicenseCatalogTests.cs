@@ -30,7 +30,7 @@ public sealed class LicenseCatalogTests
         Assert.NotNull(root);
         Assert.Equal(File.ReadAllText(Path.Combine(root.FullName, "VERSION")).Trim(), ProductInfo.Version);
         Assert.Equal("バージョン" + ProductInfo.Version, ProductInfo.VersionLabel);
-        using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "src/LocalRag.Desktop/obj/project.assets.json")));
+        using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Source/LocalRag.Desktop/obj/project.assets.json")));
         foreach (var library in assets.RootElement.GetProperty("libraries").EnumerateObject())
         {
             if (library.Value.GetProperty("type").GetString() != "package") continue;

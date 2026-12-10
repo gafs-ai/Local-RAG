@@ -1,6 +1,6 @@
 param([string]$OutputDirectory = '.local/retrieval-evaluation', [string]$CachedCorpus = '.local/default-evaluation-20261104/corpus')
 $ErrorActionPreference = 'Stop'
-$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $output = [IO.Path]::GetFullPath($OutputDirectory, $repository)
 if (Test-Path -LiteralPath $output) { throw '新しい評価フォルダを指定してください。' }
 $manifestPath = Join-Path $repository 'Documents/RetrievalEvaluationManifest.json'

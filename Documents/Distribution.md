@@ -23,17 +23,21 @@ Windows 11 x64のビルド用PCに次を用意します。
 リポジトリ直下で一度だけ次を実行します。固定コミットのWiX 7.0.1ソースZIPを取得し、SHA-256を照合して、Windows x64 MSIの作成に使うWiX本体と日本語UI拡張をソースからビルドします。ソースZIPは `.local/wix7-source/wix-7.0.1-source.zip`、再利用するツール一式は `.local/wix7-source/toolchain` に保存されます。[ビルド内容とライセンス条件](WiXSourceBuild.md)
 
 ```powershell
-./scripts/Build-WixFromSource.ps1
+./Source/scripts/Build-WixFromSource.ps1
 ```
 
 ### 配布物を作成する
 
 ```powershell
-./scripts/Package.ps1
-$distribution = '<Package.ps1で作成したartifacts配下のLocalRAG-版番号-win-x64フォルダ>'
-./scripts/Build-Installer.ps1 -DistributionDirectory $distribution
-./scripts/Package-Plugin.ps1 -DistributionDirectory $distribution
+./Source/scripts/Package.ps1
+$distribution = '<Package.ps1で作成した.local/artifacts配下のLocalRAG-版番号-win-x64フォルダ>'
+./Source/scripts/Build-Installer.ps1 -DistributionDirectory $distribution
+./Source/scripts/Package-Plugin.ps1 -DistributionDirectory $distribution
 ```
+
+`Package.ps1` は展開済みの配布フォルダ、本体ZIP、チェックサムを `.local/artifacts/<バージョン>-<ビルド日時>/` に作成します。クリーンな作業ツリーから作成すると、同じ場所に対応ソースZIPも生成します。`Build-Installer.ps1` を実行すると、通常版MSIとその `.sha256` ファイルが `Dist/<バージョン>-<ビルド日時>/` に出力されます。
+
+GitHub Releasesへの公開時は、同じビルド日時のMSI、本体ZIP、対応ソースZIPを使います。`SHA256SUMS.txt` にMSIの `.sha256` の行を加え、3ファイルのハッシュを照合してから、配布物3点と `SHA256SUMS.txt` をアップロードします。
 
 ビルドスクリプトを更新したときや別の場所にツールを作る場合は、`Build-WixFromSource.ps1 -OutputDirectory <未作成のフォルダ>` で作成し、`Build-Installer.ps1 -DistributionDirectory $distribution -ToolchainDirectory <同じフォルダ>` で指定します。MSI作成時には、ツール一式とビルドスクリプトのSHA-256をビルド記録と照合します。
 
@@ -58,18 +62,18 @@ $distribution = '<Package.ps1で作成したartifacts配下のLocalRAG-版番号
 自動テストに加え、日本語MSIの新規導入・更新・削除を検証します。`-TestPackage` で作成する「Local RAG-Test」は通常版と別の製品として登録されます。前版の検証用MSIと、それより高い製品バージョンの検証用MSIを用意し、次の順に実行します。
 
 ```powershell
-./scripts/Build-Installer.ps1 -DistributionDirectory $distribution -TestPackage
+./Source/scripts/Build-Installer.ps1 -DistributionDirectory $distribution -TestPackage
 $previous = '<前版のLocalRAG-版番号-Test-win-x64.msi>'
 $candidate = '<今回のLocalRAG-版番号-Test-win-x64.msi>'
-./scripts/Test-InstallerStartup.ps1 -Installer $candidate
-./scripts/Test-Installer.ps1 -Installer $previous -Action Install -WixUiVersion 5.0.2
-./scripts/Test-Installer.ps1 -Installer $candidate -Action Upgrade -WixUiVersion 7.0.1
-./scripts/Test-Installer.ps1 -Installer $candidate -Action Uninstall -WixUiVersion 7.0.1
-./scripts/Test-Installer.ps1 -Installer $candidate -Action Install -UseDefaultInstallDirectory
-./scripts/Test-Installer.ps1 -Installer $candidate -Action Uninstall -UseDefaultInstallDirectory
+./Source/scripts/Test-InstallerStartup.ps1 -Installer $candidate
+./Source/scripts/Test-Installer.ps1 -Installer $previous -Action Install -WixUiVersion 5.0.2
+./Source/scripts/Test-Installer.ps1 -Installer $candidate -Action Upgrade -WixUiVersion 7.0.1
+./Source/scripts/Test-Installer.ps1 -Installer $candidate -Action Uninstall -WixUiVersion 7.0.1
+./Source/scripts/Test-Installer.ps1 -Installer $candidate -Action Install -UseDefaultInstallDirectory
+./Source/scripts/Test-Installer.ps1 -Installer $candidate -Action Uninstall -UseDefaultInstallDirectory
 ```
 
-`-WixUiVersion` には各MSIが同梱するWiX UIの版を指定します。上記はWiX 5で作成した前版からの移行例です。検証では、開始ダイアログの日本語文字列、更新後の製品登録・ショートカット・通知ファイル、削除後の試験データ保持を確認します。ログは `.local/installer-test` に出力されます。アプリの起動とヘルプ表示も確認してください。
+`-TestPackage` のMSIは、展開済み配布フォルダと同じ親フォルダに生成されます。`-WixUiVersion` には各MSIが同梱するWiX UIの版を指定します。上記はWiX 5で作成した前版からの移行例です。検証では、開始ダイアログの日本語文字列、更新後の製品登録・ショートカット・通知ファイル、削除後の試験データ保持を確認します。ログは `.local/installer-test` に出力されます。アプリの起動とヘルプ表示も確認してください。
 
 MSIの作成時にWindows InstallerのICE検査を実行します。結果は配布用フォルダの隣にある `installer/ice-validation.log` と `installer-Test/ice-validation.log` に記録します。エラーが出た場合は配布用MSIの更新を中止します。
 

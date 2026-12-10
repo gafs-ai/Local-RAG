@@ -6,7 +6,7 @@
 
 ビルドとテストは[README](README.md)、配布物の作成は[配布手順](Documents/Distribution.md)を参照してください。公開用パッケージはコミット済みのクリーンなソースから作成します。
 
-依存ソフトウェアを更新した場合は、その版のライセンス原文と表示情報を `ThirdPartyNotices` に反映し、`scripts/Update-LicenseCatalog.ps1` で一覧を再生成します。`scripts/Test-LicenseInventory.ps1` と回帰テストで、実際の依存関係との一致を確認してください。ランタイム、自動取得する解析ツール・DB、インストーラの依存物も対象です。
+依存ソフトウェアを更新した場合は、その版のライセンス原文と表示情報を `Source/ThirdPartyNotices` に反映し、`Source/scripts/Update-LicenseCatalog.ps1` で一覧を再生成します。`Source/scripts/Test-LicenseInventory.ps1` と回帰テストで、実際の依存関係との一致を確認してください。ランタイム、自動取得する解析ツール・DB、インストーラの依存物も対象です。
 
 ## 開発環境
 
@@ -15,7 +15,7 @@ Windows 11 x64と`global.json`で指定した.NET SDKを使用します。
 ```powershell
 dotnet restore LocalRAG.slnx --locked-mode --configfile NuGet.Config
 dotnet build LocalRAG.slnx -c Release --no-restore
-dotnet test tests/LocalRag.Tests -c Release --no-build --no-restore
+dotnet test Source/tests/LocalRag.Tests -c Release --no-build --no-restore
 ```
 
 実DBテストには`LOCALRAG_TEST_TOOLS`を設定します。詳細は[README](README.md)を参照してください。実DBテストのスキップや、合成データ・テストダブルの成功を実モデルの受入成功として扱わないでください。

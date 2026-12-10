@@ -24,4 +24,6 @@ settings.json
 *.p12
 *.key
 artifacts/
+/Dist/*
+!/Dist/README.md
 publish/

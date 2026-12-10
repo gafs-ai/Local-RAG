@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($AllowPreviousDocumentLayout -and $Action -ne 'Install') { throw 'Previous layout is permitted only for the initial upgrade fixture.' }
-$repo = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $msi = (Resolve-Path -LiteralPath $Installer).Path
 $com = New-Object -ComObject WindowsInstaller.Installer
 $db = $com.OpenDatabase($msi,0)

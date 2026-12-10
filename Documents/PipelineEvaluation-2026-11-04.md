@@ -91,10 +91,10 @@ JSON内の文字列・キーは変更しない。競合する重複キー、異�
 PowerShell 7でリポジトリのルートから実行する。
 
 ```powershell
-pwsh -NoProfile -File scripts/Prepare-PipelineEvaluation.ps1
+pwsh -NoProfile -File Source/scripts/Prepare-PipelineEvaluation.ps1
 dotnet build LocalRAG.slnx -c Release
 $aiSettingsDirectory = 'AI接続設定が保存されているdataフォルダの絶対パス'
-dotnet src/LocalRag.Diagnostics/bin/Release/net10.0-windows/LocalRag.Diagnostics.dll corpus-evaluate .local/pipeline-evaluation/manifest.json .local/pipeline-evaluation/run-01 $aiSettingsDirectory .local/tools
+dotnet Source/LocalRag.Diagnostics/bin/Release/net10.0-windows/LocalRag.Diagnostics.dll corpus-evaluate .local/pipeline-evaluation/manifest.json .local/pipeline-evaluation/run-01 $aiSettingsDirectory .local/tools
 ```
 
 AI設定フォルダは読み取り用。新しい実行先ではAI接続設定だけを引き継ぎ、現在の初期パイプラインを使う。既存の実行先を指定するとその設定とDBを再利用するので、比較実験では毎回新しい実行先を指定する。DB用ポート18645が必要。使用モデルは事前に用意しておく。

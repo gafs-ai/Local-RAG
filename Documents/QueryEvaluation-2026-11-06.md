@@ -85,14 +85,14 @@ nomicの公式モデルカードは検索と文書にそれぞれ所定の接頭
 
 ## 再現と成果物
 
-質問文と試料検証は[scripts/Prepare-QueryEvaluation.ps1](../scripts/Prepare-QueryEvaluation.ps1)、集計と固定RRFは[scripts/Summarize-QueryEvaluation.ps1](../scripts/Summarize-QueryEvaluation.ps1)。本文を除いた形式別・質問別結果は[QueryEvaluationResults-2026-11-06.json](QueryEvaluationResults-2026-11-06.json)。本文付き生データは`.local/query-evaluation-20261106/`に置き、Gitへ追加しない。以前の移行評価の`report.json`は別の出力先を指定して保持した。
+質問文と試料検証は[Source/scripts/Prepare-QueryEvaluation.ps1](../Source/scripts/Prepare-QueryEvaluation.ps1)、集計と固定RRFは[Source/scripts/Summarize-QueryEvaluation.ps1](../Source/scripts/Summarize-QueryEvaluation.ps1)。本文を除いた形式別・質問別結果は[QueryEvaluationResults-2026-11-06.json](QueryEvaluationResults-2026-11-06.json)。本文付き生データは`.local/query-evaluation-20261106/`に置き、Gitへ追加しない。以前の移行評価の`report.json`は別の出力先を指定して保持した。
 
 ```powershell
-./scripts/Prepare-QueryEvaluation.ps1
-dotnet build src/LocalRag.Diagnostics -c Release -o .local/query-evaluation-20261106/bin
+./Source/scripts/Prepare-QueryEvaluation.ps1
+dotnet build Source/LocalRag.Diagnostics -c Release -o .local/query-evaluation-20261106/bin
 dotnet .local/query-evaluation-20261106/bin/LocalRag.Diagnostics.dll corpus-evaluate .local/query-evaluation-20261106/manifest.json .local/structural-evaluation-20261106/run .local/default-evaluation-20261104/final/data .local/manager-validation/data/tools .local/query-evaluation-20261106/report.json
 dotnet .local/query-evaluation-20261106/bin/LocalRag.Diagnostics.dll corpus-evaluate .local/query-evaluation-20261106/short-instruction-manifest.json .local/structural-evaluation-20261106/run .local/default-evaluation-20261104/final/data .local/manager-validation/data/tools .local/query-evaluation-20261106/short-instruction-report.json
-./scripts/Summarize-QueryEvaluation.ps1
+./Source/scripts/Summarize-QueryEvaluation.ps1
 ```
 
 コマンド例は今回の評価専用保存先を再使用する。新しいPCでは[既存の評価手順](RetrievalEvaluation-2026-11-06.md#再実行)で同じ試料を準備・取り込みし、AI設定・tools・評価先のパスを置き換える。通常アプリの保存先を評価先に指定しない。

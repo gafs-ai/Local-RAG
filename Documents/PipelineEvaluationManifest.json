@@ -63,7 +63,7 @@
       "Revision": "c245491",
       "Sha256": "E7992961AD21EA4A062C54F8EAC2585551E28253E9B4FE2BF833E51B14EAD2E8",
       "License": "GPL-3.0-or-later",
-      "Source": "src/LocalRag.Infrastructure/TextWindows.cs"
+      "Source": "Source/LocalRag.Infrastructure/TextWindows.cs"
     },
     {
       "File": "http404-ja.md",

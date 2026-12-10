@@ -83,6 +83,12 @@ nomic-embed-text-v2-moeは検索語と文書の専用接頭辞を自動適用し
 
 ## 開発
 
+- `Documents/` に利用ガイド、設計文書、検証記録があります。
+- `Source/` にアプリの各プロジェクト、ロゴ、ヘルプデータ、第三者ライセンス原文、プラグイン、テスト、ビルドスクリプトがあります。
+- `Dist/<バージョン>-<ビルド日時>/` に作成したWindows用MSIとSHA-256を出力します。[MSIの作成手順](Documents/Distribution.md)
+
+ビルドとテストは、`LocalRAG.slnx` のあるリポジトリ直下で実行します。
+
 ```powershell
 git clone https://github.com/gafs-ai/Local-RAG.git
 cd Local-RAG
@@ -94,14 +100,14 @@ git switch dev
 ```powershell
 dotnet restore LocalRAG.slnx --locked-mode
 dotnet build LocalRAG.slnx --configuration Release --no-restore
-dotnet test tests/LocalRag.Tests --configuration Release --no-build --no-restore
+dotnet test Source/tests/LocalRag.Tests --configuration Release --no-build --no-restore
 ```
 
 実DBを使うテストは、検証済みSurrealDB実行ファイルがあるtoolsフォルダを指定して実行します。未指定の場合は実DBのテストをスキップし、DB統合の成功とは扱いません。
 
 ```powershell
 $env:LOCALRAG_TEST_TOOLS = Join-Path $PWD '.local/tools'
-dotnet test tests/LocalRag.Tests -c Release --no-build --logger 'trx;LogFileName=text-rag.trx' --results-directory TestResults
+dotnet test Source/tests/LocalRag.Tests -c Release --no-build --logger 'trx;LogFileName=text-rag.trx' --results-directory .local/TestResults
 ```
 
 フォルダには`surrealdb/4.0.2/surreal.exe`を配置します。3系列からの移行試験には`surrealdb/3.3.5/surreal.exe`も用意します。後述の`db`診断を実行した場合は、その保存先の`tools`も指定できます。DBテストは一時保存先と空きポートを使います。[利用者向けのDB更新手順](Documents/SettingsGuide.md#surrealdb-335から402への更新)
@@ -113,13 +119,13 @@ dotnet test tests/LocalRag.Tests -c Release --no-build --logger 'trx;LogFileName
 あらかじめLemonade Serverを起動し、使用するローカルモデルを導入してください。現在の検証構成はチャットが`Gemma-3-4b-it-mm-NPU`、Embeddingが`nomic-embed-text-v2-moe-GGUF`、API接続先が`http://localhost:13305/api/v1/`です。
 
 ```powershell
-dotnet run --project src/LocalRag.Desktop --configuration Release --no-build
+dotnet run --project Source/LocalRag.Desktop --configuration Release --no-build
 ```
 
 標準保存先は`%LOCALAPPDATA%\LocalRAG`です。テスト用の保存先を指定できます。
 
 ```powershell
-dotnet run --project src/LocalRag.Desktop --configuration Release --no-build -- --data-dir .local/manual-test
+dotnet run --project Source/LocalRag.Desktop --configuration Release --no-build -- --data-dir .local/manual-test
 ```
 
 管理画面を閉じるとトレイに残ります。「アプリを完全終了」またはトレイの「終了」で停止します。「起動時に監視を開始する」は次回起動時の動作を設定します。設定保存時は監視中／停止中を維持し、監視中なら新設定で直ちにファイルを確認します。「取り込み」タブの「監視再開」「監視停止」で切り替え、「今すぐ実行」で監視状態にかかわらずファイル一覧を更新できます。「検索」タブから検索し、選択した文書を取得できます。
@@ -151,20 +157,20 @@ dotnet run --project src/LocalRag.Desktop --configuration Release --no-build -- 
 
 ## 診断
 
-管理画面で用意した試験専用設定を実モデルで検証する場合は、アプリを終了してから `dotnet run --project src/LocalRag.Diagnostics -c Release --no-build -- configured-scan <試験用保存先> <toolsフォルダ>` を実行できます。保存済み設定・明示した監視フォルダ・自動監視OFFが必要です。入力を短縮せず取り込み、内容を含まない工程別結果を保存先の `configured-scan-report.json` に記録します。通常運用の保存先と同時利用しないでください。
+管理画面で用意した試験専用設定を実モデルで検証する場合は、アプリを終了してから `dotnet run --project Source/LocalRag.Diagnostics -c Release --no-build -- configured-scan <試験用保存先> <toolsフォルダ>` を実行できます。保存済み設定・明示した監視フォルダ・自動監視OFFが必要です。入力を短縮せず取り込み、内容を含まない工程別結果を保存先の `configured-scan-report.json` に記録します。通常運用の保存先と同時利用しないでください。
 
 `configured-evaluate <試験用保存先> <検索語> <toolsフォルダ>`では、取り込み後に準備済み文書の全文取得と1件の検索も実行します。秘匿設定は保存されたものをそのまま使い、非開示を無理に許可へ変えません。終了値0でも取得がAllowedとは限らないため、レポートの判定を確認してください。
 
 ```powershell
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- db .local/db-probe
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- models
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- chat Phi-4-mini-instruct-NPU
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- embed Qwen3-Embedding-0.6B-GGUF .local/embedding-probe .local/tools
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- text-smoke Qwen3-4B-Hybrid Qwen3-Embedding-0.6B-GGUF .local/text-smoke .local/tools
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- text-smoke Gemma-3-4b-it-mm-NPU nomic-embed-text-v2-moe-GGUF .local/gemma-nomic-smoke .local/tools
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- chunk-probe Gemma-3-4b-it-mm-NPU .local/chunk-probe
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- chunk-repair-probe Gemma-3-4b-it-mm-NPU .local/chunk-repair-probe
-dotnet run --project src/LocalRag.Diagnostics --configuration Release --no-build -- chunk-smoke Gemma-3-4b-it-mm-NPU nomic-embed-text-v2-moe-GGUF .local/chunk-smoke .local/tools
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- db .local/db-probe
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- models
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- chat Phi-4-mini-instruct-NPU
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- embed Qwen3-Embedding-0.6B-GGUF .local/embedding-probe .local/tools
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- text-smoke Qwen3-4B-Hybrid Qwen3-Embedding-0.6B-GGUF .local/text-smoke .local/tools
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- text-smoke Gemma-3-4b-it-mm-NPU nomic-embed-text-v2-moe-GGUF .local/gemma-nomic-smoke .local/tools
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- chunk-probe Gemma-3-4b-it-mm-NPU .local/chunk-probe
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- chunk-repair-probe Gemma-3-4b-it-mm-NPU .local/chunk-repair-probe
+dotnet run --project Source/LocalRag.Diagnostics --configuration Release --no-build -- chunk-smoke Gemma-3-4b-it-mm-NPU nomic-embed-text-v2-moe-GGUF .local/chunk-smoke .local/tools
 ```
 
 `chat`は選んだローカルモデルに固定の短い接続確認文を送信します。モデルのダウンロードは行いません。モデル一覧にあり、ローカル実行のメタデータを確認できるチャットモデルに限ります。

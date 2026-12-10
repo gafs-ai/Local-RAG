@@ -69,8 +69,8 @@
 `code-description-evaluate`は、明示した試料・プロンプトだけをローカルモデルへ送り、各断片の入力、説明、固定エラー理由、所要時間、各試行の応答をJSONLへ保存する。既存の索引や監視設定は読み書きしない。接続先とモデル、出力上限を設定フォルダから読み取る。出力ファイルの上書きは拒否する。最大12試料・4候補で比較できる。
 
 ```powershell
-dotnet build src/LocalRag.Diagnostics -c Release
-dotnet src/LocalRag.Diagnostics/bin/Release/net10.0-windows/LocalRag.Diagnostics.dll code-description-evaluate Documents/CodeDescriptionEvaluationSamples.json .local/code-quality/new-comparison.jsonl .local/manager-validation/data
+dotnet build Source/LocalRag.Diagnostics -c Release
+dotnet Source/LocalRag.Diagnostics/bin/Release/net10.0-windows/LocalRag.Diagnostics.dll code-description-evaluate Documents/CodeDescriptionEvaluationSamples.json .local/code-quality/new-comparison.jsonl .local/manager-validation/data
 ```
 
 Lemonadeを起動してから実行する。取り込みと同じモデルを同時使用すると競合するため、一時停止して行う。設定フォルダは利用環境に合わせて指定する。[合成試料](CodeDescriptionEvaluationSamples.json)は別試料の3件と現行／短い説明の2候補を収録する。不採用候補も比較の再現用に保持するが、製品のプロンプト一覧には追加しない。

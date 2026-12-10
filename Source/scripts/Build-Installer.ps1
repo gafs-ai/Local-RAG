@@ -5,7 +5,7 @@ param(
     [switch]$TestPackage
 )
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $distribution = (Resolve-Path -LiteralPath $DistributionDirectory).Path
 $build = Get-Content (Join-Path $distribution 'build-info.json') -Raw | ConvertFrom-Json
 foreach ($required in @('LocalRag.Desktop.exe','LocalRag.Mcp.exe','coreclr.dll','hostfxr.dll','LICENSE','Documents/QuickStart.md','ThirdPartyNotices/WiX-7.0.1-LICENSE.txt','ThirdPartyNotices/WiX-7.0.1-NOTICE.txt')) {
@@ -15,12 +15,13 @@ $suffix = if ($TestPackage) { '-Test' } else { '' }
 $product = "Local RAG$suffix"
 $folder = "LocalRAG$suffix"
 $upgradeCode = if ($TestPackage) { '9D379613-0BED-47BE-87BF-64796E08F8A0' } else { '7EA5C66F-14A3-4B18-8705-85A45E80B6D3' }
-$out = Split-Path $distribution -Parent
-$work = Join-Path $out "installer$suffix"
+$packageDirectory = Split-Path $distribution -Parent
+$work = Join-Path $packageDirectory "installer$suffix"
 New-Item -ItemType Directory -Force $work | Out-Null
 if (!$ToolchainDirectory) { $ToolchainDirectory = Join-Path $repo '.local/wix7-source/toolchain' }
-$tools = & (Join-Path $repo 'scripts/Get-WixSourceBuild.ps1') -ToolchainDirectory $ToolchainDirectory -SourceArchive $SourceArchive -OutputDirectory $work
-$msi = Join-Path $out "LocalRAG-$($build.Version)$suffix-win-x64.msi"
+$tools = & (Join-Path $PSScriptRoot 'Get-WixSourceBuild.ps1') -ToolchainDirectory $ToolchainDirectory -SourceArchive $SourceArchive -OutputDirectory $work
+$installerDirectory = if ($TestPackage) { $packageDirectory } else { Join-Path $repo 'Dist' (Split-Path $packageDirectory -Leaf) }
+$msi = Join-Path $installerDirectory "LocalRAG-$($build.Version)$suffix-win-x64.msi"
 $version = ([version]($build.Version -split '-')[0]).ToString()
 function EscapeXml([string]$value) { [Security.SecurityElement]::Escape($value) }
 function StableId([string]$value) { 'id' + [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($value))).Substring(0,32) }
@@ -56,7 +57,7 @@ foreach ($entry in $directoryIds.GetEnumerator()) {
 $rtf = '{\rtf1\ansi\deff0{\fonttbl{\f0 Courier New;}}\f0\fs16 ' + ((Get-Content (Join-Path $distribution 'LICENSE') -Raw).Replace('\','\\').Replace('{','\{').Replace('}','\}').Replace("`r",'').Replace("`n",'\par ')) + '}'
 $license = Join-Path $work 'License.rtf'
 [IO.File]::WriteAllText($license,$rtf,[Text.Encoding]::ASCII)
-$icon = EscapeXml (Join-Path $repo 'Assets/Brand/local-rag.ico')
+$icon = EscapeXml (Join-Path $repo 'Source/Assets/Brand/local-rag.ico')
 $logonProperties = ''
 if (!$TestPackage) {
     # Keep the component installed even when the user opts out. MSI then owns cleanup of the
@@ -122,6 +123,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Windows Installer ICE validation failed. $firstError (log: $validationLog)"
 }
 Write-Output "Windows Installer ICE validation: $validationLog"
+[void][IO.Directory]::CreateDirectory($installerDirectory)
 [IO.File]::Move($candidateMsi, $msi, $true)
 Get-FileHash -LiteralPath $msi -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)" } | Set-Content "$msi.sha256" -Encoding ascii
 Write-Output "Installer: $msi"

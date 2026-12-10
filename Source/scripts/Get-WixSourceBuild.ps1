@@ -5,7 +5,7 @@ param(
     [string]$SourceArchive
 )
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $commit = '642f1a0f7c857ffa4fc9fa3f9d1433aab895dd29'
 $zipHash = 'B1DDEFD9E957C219CDB945855282462C377D839039D2942E745BABEF3F44C722'
 if (!$SourceArchive) { $SourceArchive = Join-Path $repo '.local/wix7-source/wix-7.0.1-source.zip' }
@@ -31,7 +31,7 @@ $wix = Join-Path $toolchain 'wix.exe'
 $ui = Join-Path $toolchain 'WixToolset.UI.wixext.dll'
 if ($files -notcontains $wix -or $files -notcontains $ui) { throw 'Self-built WiX CLI or UI extension missing.' }
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $SourceArchive).Hash -ne $zipHash) { throw 'WiX source archive checksum mismatch.' }
-$expectedScripts = @('scripts/Build-WixFromSource.ps1','scripts/wix-source/Build-Native.ps1','scripts/wix-source/Get-SdkValidationCubes.ps1')
+$expectedScripts = @('Source/scripts/Build-WixFromSource.ps1','Source/scripts/wix-source/Build-Native.ps1','Source/scripts/wix-source/Get-SdkValidationCubes.ps1')
 if (!$build.BuildScripts -or (Compare-Object $expectedScripts @($build.BuildScripts.Path))) { throw 'WiX build script list differs from the expected list.' }
 $scripts = @($build.BuildScripts | ForEach-Object { Test-RecordedFile $repo $_ })
 

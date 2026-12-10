@@ -31,7 +31,7 @@ public sealed class HelpCatalogTests
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "LocalRAG.slnx"))) root = root.Parent;
         Assert.NotNull(root);
-        var doc = XDocument.Load(Path.Combine(root.FullName, "src", "LocalRag.Desktop", file));
+        var doc = XDocument.Load(Path.Combine(root.FullName, "Source", "LocalRag.Desktop", file));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var editable = new[] { "TextBox", "ComboBox", "CheckBox", "PasswordBox", "DataGrid" };
         foreach (var element in doc.Descendants().Where(e => editable.Contains(e.Name.LocalName)))
