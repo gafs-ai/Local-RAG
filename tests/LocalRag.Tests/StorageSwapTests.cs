@@ -99,6 +99,26 @@ public sealed class StorageSwapTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void IncompleteUpgradeWithUnreadableCandidateManifestRestoresTheOldStore()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var swap = new StoreSwap(root.FullName, engineUpgrade: true);
+            CreateStore(swap.Data);
+            File.WriteAllText(Path.Combine(swap.Data, "old"), "original");
+            var id = swap.Begin();
+            CreateStore(swap.Stage(id));
+            swap.Activate(id);
+            File.WriteAllBytes(Path.Combine(swap.Data, "manifest", "0000.manifest"), []);
+            swap.Recover();
+            Assert.Equal("original", File.ReadAllText(Path.Combine(swap.Data, "old")));
+            Assert.Null(swap.Read());
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
     public void InterruptedBetweenDirectoryRenamesRestoresOriginal()
     {
         var root = Directory.CreateTempSubdirectory();

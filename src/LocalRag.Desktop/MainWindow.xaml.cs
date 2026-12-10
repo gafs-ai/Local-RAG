@@ -436,9 +436,11 @@ public partial class MainWindow : Window, IDisposable
         DatabaseStatus.Text = "DBへの接続を確認しています…";
         try
         {
+            var settings = _loadedSettings.Database with { Port = _localDbPort };
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-            timeout.CancelAfter(TimeSpan.FromMinutes(20));
-            var status = await _server.EnsureRunningAsync(_loadedSettings.Database with { Port = _localDbPort },
+            // Managed startup may need to copy and migrate a large index. Its manager owns the deadline.
+            if (settings.UsesExternalEndpoint || !settings.AutoStartServer) timeout.CancelAfter(TimeSpan.FromMinutes(20));
+            var status = await _server.EnsureRunningAsync(settings,
                 new Progress<string>(message => DatabaseStatus.Text = message), timeout.Token);
             DatabaseStatus.Text = $"SurrealDB {status.Version} に接続しました。";
             _dbFailed = false;

@@ -72,6 +72,16 @@ public sealed partial class SurrealServerManager : IAsyncDisposable
         // Held while this application is managing the server. A second manager must not acquire stop ownership.
         _managementLease ??= new FileStream(Path.Combine(_directory, "manager.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var saved = await ReadOwnershipAsync(token).ConfigureAwait(false);
+        var upgrade = new StoreSwap(_directory, engineUpgrade: true);
+        var upgradeJournal = upgrade.Read();
+        if (upgradeJournal is null) upgrade.CheckForUnjournaledCopy();
+        else if (upgradeJournal.Phase == "ready") upgrade.VerifyActive(upgradeJournal.Id);
+        else
+        {
+            await RecoverInterruptedCompactionAsync(settings.Port, saved, token, upgrade).ConfigureAwait(false);
+            saved = await ReadOwnershipAsync(token).ConfigureAwait(false);
+            upgradeJournal = null;
+        }
         var maintenance = new StoreSwap(_directory);
         var journal = recoverMaintenance ? maintenance.Read() : null;
         if (recoverMaintenance && journal is null) maintenance.CheckForUnjournaledCopy();
@@ -93,9 +103,17 @@ public sealed partial class SurrealServerManager : IAsyncDisposable
             {
                 version = await VerifyConnectionAsync(connection, token).ConfigureAwait(false);
                 if (readyJournal is not null) await VerifyMaintenanceIdentityAsync(connection, readyJournal.Id, token).ConfigureAwait(false);
+                if (upgradeJournal is not null) await VerifyMaintenanceIdentityAsync(connection, upgradeJournal.Id, token, engineUpgrade: true).ConfigureAwait(false);
             }
             catch { connection.Dispose(); throw; }
-            if (saved is not null && saved.Port == settings.Port && IsOwnedProcessAlive(saved)) _owned = saved;
+            if (saved is not null && saved.Port == settings.Port && IsOwnedProcessAlive(saved) && WindowsListenerOwner.IsOnlyOwner(settings.Port, saved.ProcessId)) _owned = saved;
+            if (_owned is not null && settings.AutoStartServer && Version.Parse(version).Major == 3)
+            {
+                connection.Dispose();
+                await _installer.EnsureInstalledAsync(progress, token).ConfigureAwait(false);
+                await StopForMaintenanceAsync().ConfigureAwait(false);
+                return await EnsureRunningCoreAsync(settings, progress, token).ConfigureAwait(false);
+            }
             if (_owned is not null) connection.ManagedStorageDirectory = maintenance.Data;
             Connection = connection;
             return Status = new(version, _owned is not null, settings.Port);
@@ -106,34 +124,71 @@ public sealed partial class SurrealServerManager : IAsyncDisposable
         if (!settings.AutoStartServer)
             throw new InvalidOperationException("SurrealDBに接続できません。自動起動は無効です。");
         var executable = await _installer.EnsureInstalledAsync(progress, token).ConfigureAwait(false);
+        if (credentials is null && Directory.Exists(maintenance.Data) && Directory.EnumerateFileSystemEntries(maintenance.Data).Any())
+            throw new InvalidDataException("既存DBの認証情報が見つからないため、元のデータを保護して起動を停止しました。");
         credentials ??= ServerCredentialStore.Generate();
         if (!File.Exists(Path.Combine(_directory, "credentials.dpapi")))
             await _credentials.SaveAsync(credentials, token).ConfigureAwait(false);
+        if (!RequiresEngineUpgrade(maintenance.Data))
+            return await StartManagedAsync(settings, executable, credentials, readyJournal, upgradeJournal, null, progress, token).ConfigureAwait(false);
+        using var migration = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var guard = GuardFreeSpaceAsync(new DriveInfo(Path.GetPathRoot(_directory)!), migration);
+        Guid? migrationId = null;
+        try
+        {
+            migrationId = await PrepareEngineUpgradeAsync(upgrade, progress, migration.Token).ConfigureAwait(false);
+            return await StartManagedAsync(settings, executable, credentials, readyJournal, upgradeJournal,
+                migrationId, progress, migration.Token).ConfigureAwait(false);
+        }
+        catch when (migrationId.HasValue)
+        {
+            await RecoverInterruptedCompactionAsync(settings.Port, await ReadOwnershipAsync(default).ConfigureAwait(false), default, upgrade).ConfigureAwait(false);
+            throw;
+        }
+        finally { await migration.CancelAsync().ConfigureAwait(false); await guard.ConfigureAwait(false); }
+    }
+
+    private async Task<ServerStatus> StartManagedAsync(DatabaseSettings settings, string executable,
+        ServerCredentials credentials, StoreSwap.Journal? readyJournal, StoreSwap.Journal? upgradeJournal,
+        Guid? migrationId, IProgress<string>? progress, CancellationToken token)
+    {
         var storage = Path.Combine(_directory, "data");
         progress?.Report("SurrealDBを起動しています…");
         token.ThrowIfCancellationRequested();
-        using var process = WindowsServerProcess.Start(executable,
-            ["start", "--bind", $"127.0.0.1:{settings.Port}", "--user", credentials.Username,
-                "--log", "warn", "--no-banner", "surrealkv://" + storage.Replace('\\', '/')], credentials.Password);
+        List<string> arguments = ["start", "--bind", $"127.0.0.1:{settings.Port}", "--user", credentials.Username, "--log", "warn"];
+        if (migrationId.HasValue) arguments.AddRange(["--startup-operation-timeout", "2h"]);
+        arguments.Add("surrealkv://" + storage.Replace('\\', '/'));
+        using var process = WindowsServerProcess.Start(executable, arguments, credentials.Password, upgradeFrom3: migrationId.HasValue);
         _owned = new(process.Id, process.StartTime.ToUniversalTime().Ticks, executable, settings.Port);
         // Persist ownership before cancellation can abandon startup.
         var proposed = new ServerConnection(settings.Endpoint, credentials, settings.VerifyCertificate) { ManagedStorageDirectory = storage };
         using var startup = CancellationTokenSource.CreateLinkedTokenSource(token);
-        startup.CancelAfter(TimeSpan.FromSeconds(45));
+        startup.CancelAfter(migrationId.HasValue ? TimeSpan.FromMinutes(125) : TimeSpan.FromSeconds(45));
         try
         {
             await WriteOwnershipAsync(_owned).ConfigureAwait(false);
             while (!process.HasExited)
             {
                 startup.Token.ThrowIfCancellationRequested();
-                if (await IsPortOpenAsync(settings.Port, startup.Token).ConfigureAwait(false))
+                if (await IsPortOpenAsync(settings.Port, startup.Token).ConfigureAwait(false) && WindowsListenerOwner.IsOnlyOwner(settings.Port, process.Id))
                 {
                     try
                     {
                         var version = await VerifyConnectionAsync(proposed, startup.Token).ConfigureAwait(false);
                         if (readyJournal is not null) await VerifyMaintenanceIdentityAsync(proposed, readyJournal.Id, startup.Token).ConfigureAwait(false);
+                        if (upgradeJournal is not null) await VerifyMaintenanceIdentityAsync(proposed, upgradeJournal.Id, startup.Token, engineUpgrade: true).ConfigureAwait(false);
                         // A listening socket can precede HTTP readiness during crash recovery.
                         if (process.HasExited) break;
+                        if (version != SurrealServerInstaller.Version) throw new InvalidDataException("起動したDBのバージョンが一致しません。");
+                        MarkCurrentEngine(storage);
+                        if (migrationId is Guid id)
+                        {
+                            progress?.Report("移行後のDBで認証とベクトル検索を確認しています…");
+                            await VerifyRestoredIndexesAsync(proposed, startup.Token).ConfigureAwait(false);
+                            await WriteMaintenanceIdentityAsync(proposed, id, startup.Token, engineUpgrade: true).ConfigureAwait(false);
+                            await VerifyMaintenanceIdentityAsync(proposed, id, startup.Token, engineUpgrade: true).ConfigureAwait(false);
+                            new StoreSwap(_directory, engineUpgrade: true).Accept(id);
+                        }
                         Connection = proposed;
                         return Status = new(version, true, settings.Port);
                     }

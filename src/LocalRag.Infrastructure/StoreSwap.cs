@@ -3,14 +3,15 @@ using System.Text.Json;
 namespace LocalRag.Infrastructure;
 
 // All paths in the journal are derived locally; no path from a journal is used as a deletion target.
-internal sealed class StoreSwap(string serverDirectory)
+internal sealed class StoreSwap(string serverDirectory, bool engineUpgrade = false)
 {
     internal sealed record Journal(Guid Id, string Phase);
     private readonly string _root = Path.GetFullPath(serverDirectory);
     public string Data => Path.Combine(_root, "data");
-    private string Marker => Path.Combine(_root, "storage-maintenance-v1.json");
-    internal string Stage(Guid id) => Path.Combine(_root, "compact-new-" + id.ToString("N"));
-    internal string Backup(Guid id) => Path.Combine(_root, "compact-old-" + id.ToString("N"));
+    private string Marker => Path.Combine(_root, engineUpgrade ? "engine-upgrade-v4.json" : "storage-maintenance-v1.json");
+    private string Prefix => engineUpgrade ? "upgrade-v4-" : "compact-";
+    internal string Stage(Guid id) => Path.Combine(_root, Prefix + "new-" + id.ToString("N"));
+    internal string Backup(Guid id) => Path.Combine(_root, Prefix + "old-" + id.ToString("N"));
     internal Journal? Read()
     {
         if (!File.Exists(Marker)) return null;
@@ -24,15 +25,15 @@ internal sealed class StoreSwap(string serverDirectory)
     internal bool HasBackup => Read() is { Phase: "ready" };
     internal void CheckForUnjournaledCopy()
     {
-        foreach (var entry in Directory.EnumerateDirectories(_root, "compact-*", SearchOption.TopDirectoryOnly))
+        foreach (var entry in Directory.EnumerateDirectories(_root, Prefix + "*", SearchOption.TopDirectoryOnly))
         {
             var name = Path.GetFileName(entry);
-            if ((name.StartsWith("compact-old-", StringComparison.OrdinalIgnoreCase) || name.StartsWith("compact-new-", StringComparison.OrdinalIgnoreCase)) &&
-                Guid.TryParseExact(name["compact-old-".Length..], "N", out _))
+            if ((name.StartsWith(Prefix + "old-", StringComparison.OrdinalIgnoreCase) || name.StartsWith(Prefix + "new-", StringComparison.OrdinalIgnoreCase)) &&
+                Guid.TryParseExact(name[(Prefix.Length + 4)..], "N", out _))
                 throw new InvalidDataException("DB整理の作業フォルダが残っていますが、回復情報が見つかりません。DBと退避データを保護するため起動を停止しました。");
         }
     }
-    private static string Witness(string directory) => Path.Combine(directory, ".localrag-compact-id");
+    private string Witness(string directory) => Path.Combine(directory, engineUpgrade ? ".localrag-upgrade-v4-id" : ".localrag-compact-id");
     private static void CheckManifest(string directory)
     {
         var manifest = Path.Combine(directory, "manifest");
@@ -46,7 +47,7 @@ internal sealed class StoreSwap(string serverDirectory)
         if (!MatchesWitness(Data, id))
             throw new InvalidDataException("整理後のDBの識別情報が一致しません。退避データを保持します。");
     }
-    private static bool MatchesWitness(string dir, Guid id)
+    private bool MatchesWitness(string dir, Guid id)
     {
         var path = Witness(dir);
         if (!File.Exists(path)) return false;
@@ -130,7 +131,11 @@ internal sealed class StoreSwap(string serverDirectory)
             CheckManifest(old);
             if (Directory.Exists(Data))
             {
-                VerifyActive(j.Id);
+                // Migration may fail partway through rewriting the candidate's manifest. Its
+                // witness still identifies our candidate; only the original needs a valid manifest.
+                CheckPath(Data);
+                if (!MatchesWitness(Data, j.Id))
+                    throw new InvalidDataException("切替途中のDBを特定できないため、回復を停止しました。");
                 Directory.Move(Data, stage); // Fail closed if both names are already in use.
             }
             Directory.Move(old, Data);

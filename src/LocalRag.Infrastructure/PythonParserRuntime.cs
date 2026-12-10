@@ -3,12 +3,12 @@ using System.Security.Cryptography;
 
 namespace LocalRag.Infrastructure;
 
-/// <summary>Private, pinned CPython runtime used only for ast.parse. Never installs site packages.</summary>
+/// <summary>Private, pinned CPython runtime for Python and tree-sitter syntax analysis.</summary>
 public sealed class PythonParserRuntime(string toolsDirectory)
 {
-    public const string Version = "3.14.10";
-    public const string Sha256 = "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159";
-    public const string DownloadUrl = "https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip";
+    public const string Version = "3.14.11";
+    public const string Sha256 = "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964";
+    public const string DownloadUrl = $"https://www.python.org/ftp/python/{Version}/python-{Version}-embed-amd64.zip";
     public async Task<string> EnsureAsync(CancellationToken token)
     {
         var root = Path.GetFullPath(Path.Combine(toolsDirectory, "python-parser", Version));

@@ -11,7 +11,7 @@ public partial class MainWindow
         {
             if (_server.HasCompactBackup)
             {
-                DatabaseStatus.Text += " 退避した旧DBがあります。「取り込み」で整理を完了できます。";
+                DatabaseStatus.Text += " 退避した旧DBがあります。検索と全文取得を確認したら、「取り込み」から削除できます。";
                 return;
             }
             var bytes = await Task.Run(() => new DirectoryInfo(Path.Combine(_dataDirectory, "server", "data", "vlog"))
@@ -38,7 +38,7 @@ public partial class MainWindow
             ReleaseStorageButton.IsEnabled = enabled && pending;
             ReleaseStorageButton.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
             if (pending && string.IsNullOrWhiteSpace(StorageStatusText.Text))
-                StorageStatusText.Text = "整理前のDBを退避しています。検索結果を確認後、「退避した旧DBを削除」でSSDの空きを回収できます。";
+                StorageStatusText.Text = "DBの更新または整理を行う前のデータを保存しています。検索と全文取得を確認後、「退避した旧DBを削除」で空きを回収できます。";
         }
         catch (Exception ex)
         {
@@ -53,7 +53,7 @@ public partial class MainWindow
         if (_shuttingDown || _resettingData || _ragChanging || !_startupTask.IsCompleted || !_saveTask.IsCompleted ||
             !_databaseTask.IsCompleted || !_aiTask.IsCompleted || _server.Status?.ManagedByApplication != true) return;
         var question = release
-            ? "整理後のDBで検索・全文取得できることを確認しましたか？ 整理前に退避した旧DBを完全に削除してディスクの空きを回収します。旧DBには戻せなくなります。"
+            ? "現在のDBで検索・全文取得できることを確認しましたか？ 更新または整理の前に退避した旧DBを完全に削除します。この退避データからは復元できなくなります。"
             : "取り込み・検索を一時停止し、既存の索引からローカルDBを作り直します。他のアプリからのDB利用も終了してください。元ファイルの再取り込みやAIの再実行は不要です。\n\n新しいDB用の一時的な空き容量が必要です。検証後も旧DBを退避し、削除は検索結果を確認してから行えます。開始しますか？";
         if (MessageBox.Show(this, question, "DBの容量整理", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await (_resetTask = StorageWorkAsync(release));

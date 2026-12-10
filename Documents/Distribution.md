@@ -12,7 +12,9 @@
 
 ## 作成
 
-Windows上で.NET SDK（`global.json`指定版）、PowerShell 7、WiX Toolset 5.0.2を使用します。日本語UI拡張も5.0.2に固定します。配布用ランタイムは検証・ライセンス確認済みの.NET 10.0.15に`Package.ps1`で固定し、SDKのパッチ更新による暗黙の切り替えを防ぎます。ランタイムを更新する場合は動作確認と第三者通知の更新を併せて行ってください。
+WiX本体とUI拡張には、5系列の最終安定版である5.0.2を使用します。公式バイナリの保守費契約はWiX 6で導入され、7ではビルド時に同意が必要になりました。このプロジェクトのMSI作成スクリプトは、実行前に本体と拡張の版を確認します。WiX 5に対する一般向けセキュリティ修正の提供は2026年2月5日に終了しています。[保守費契約](https://docs.firegiant.com/wix/osmf/)・[WiXのサポート期間](https://docs.firegiant.com/wix/)
+
+Windows上で.NET SDK（`global.json`指定版）、PowerShell 7、WiX Toolset 5.0.2を使用します。日本語UI拡張も5.0.2に固定します。配布用ランタイムは検証・ライセンス確認済みの.NET 10.0.16に`Package.ps1`で固定し、SDKのパッチ更新による暗黙の切り替えを防ぎます。ランタイムを更新する場合は動作確認と第三者通知の更新を併せて行ってください。
 
 ```powershell
 New-Item -ItemType Directory -Force .local | Out-Null

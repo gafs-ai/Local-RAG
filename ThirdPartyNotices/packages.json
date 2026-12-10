@@ -175,21 +175,21 @@
     "Source": ""
   },
   {
-    "Package": "ModelContextProtocol/2.4.0",
+    "Package": "ModelContextProtocol/2.4.1",
     "License": "Apache-2.0",
     "Authors": "ModelContextProtocol",
     "Copyright": "© Model Context Protocol a Series of LF Projects, LLC.",
     "Source": "https://github.com/modelcontextprotocol/csharp-sdk"
   },
   {
-    "Package": "ModelContextProtocol.AspNetCore/2.4.0",
+    "Package": "ModelContextProtocol.AspNetCore/2.4.1",
     "License": "Apache-2.0",
     "Authors": "ModelContextProtocol",
     "Copyright": "© Model Context Protocol a Series of LF Projects, LLC.",
     "Source": "https://github.com/modelcontextprotocol/csharp-sdk"
   },
   {
-    "Package": "ModelContextProtocol.Core/2.4.0",
+    "Package": "ModelContextProtocol.Core/2.4.1",
     "License": "Apache-2.0",
     "Authors": "ModelContextProtocol",
     "Copyright": "© Model Context Protocol a Series of LF Projects, LLC.",
@@ -224,7 +224,7 @@
     "Source": "https://github.com/dotnet/reactive"
   },
   {
-    "Package": "System.Security.Cryptography.ProtectedData/11.0.0",
+    "Package": "System.Security.Cryptography.ProtectedData/11.0.1",
     "License": "MIT",
     "Authors": "Microsoft",
     "Copyright": "© Microsoft Corporation. All rights reserved.",

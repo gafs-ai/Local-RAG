@@ -8,7 +8,7 @@ if (!(Test-Path -LiteralPath (Join-Path $repo "Documents/$releaseNotes"))) { thr
 $semanticVersion = ([version]$Version).ToString()
 # Keep releases on the runtime verified on the host and covered by ThirdPartyNotices.
 # SDK patch roll-forward must not silently change the redistributed runtime.
-$runtimeVersion = '10.0.15'
+$runtimeVersion = '10.0.16'
 Push-Location $repo
 try {
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'

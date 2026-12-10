@@ -10,8 +10,12 @@ namespace LocalRag.Infrastructure;
 internal static partial class WindowsServerProcess
 {
     // A private hidden console is essential: a stop signal must never reach the app's terminal or other servers.
-    public static Process Start(string executable, IReadOnlyList<string> arguments, string password)
-        => StartIsolated(executable, arguments, new Dictionary<string, string> { ["SURREAL_PASS"] = password, ["SURREAL_TELEMETRY_PROVIDER"] = "none" }, "SURREAL_");
+    public static Process Start(string executable, IReadOnlyList<string> arguments, string password, bool upgradeFrom3 = false)
+    {
+        var environment = new Dictionary<string, string> { ["SURREAL_PASS"] = password, ["SURREAL_TELEMETRY_PROVIDER"] = "none" };
+        if (upgradeFrom3) environment["SURREAL_EXPERIMENTAL_UPGRADE_FROM_3X"] = "true";
+        return StartIsolated(executable, arguments, environment, "SURREAL_");
+    }
 
     internal static Process StartIsolated(string executable, IReadOnlyList<string> arguments,
         IReadOnlyDictionary<string, string>? overrides = null, string? removePrefix = null)

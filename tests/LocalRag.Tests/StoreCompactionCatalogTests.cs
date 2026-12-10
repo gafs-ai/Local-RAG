@@ -46,6 +46,8 @@ public sealed class StoreCompactionCatalogTests
         const string select = "SELECT VALUE type::string($this) FROM typed ORDER BY id;";
         await using (var db = await SurrealConnection.OpenAsync(fixture.Manager.Connection!, "probe_test"))
         {
+            // A store upgraded from 3.x can contain databases using both compatibility levels.
+            (await db.RawQuery("USE NS main DB main; ALTER DATABASE main COMPATIBILITY 3;")).EnsureAllOks();
             (await db.RawQuery("""
                 FOR $n IN 0..300 {
                     CREATE type::record('typed',$n) SET numbers=[1f, 0.12345dec, $n], reference=other:one,
@@ -69,14 +71,28 @@ public sealed class StoreCompactionCatalogTests
         var actual = await restored.RawQuery(select);
         actual.EnsureAllOks();
         Assert.Equal(expected, actual.GetValue<string[]>(0));
+        var catalog = await restored.RawQuery("""
+            RETURN (INFO FOR DB).compatibility;
+            RETURN object::keys((INFO FOR NS).databases);
+            USE NS main DB main;
+            RETURN (INFO FOR DB).compatibility;
+            RETURN object::keys((INFO FOR NS).databases);
+            """);
+        catalog.EnsureAllOks();
+        Assert.Equal(4, catalog.GetValue<int>(0));
+        Assert.DoesNotContain("main", catalog.GetValue<string[]>(1)!);
+        Assert.Equal(3, catalog.GetValue<int>(3));
+        Assert.Equal("main", Assert.Single(catalog.GetValue<string[]>(4)!));
     }
 
-    [ServerFact]
-    public async Task CustomFieldDefinitionCancelsCompactionWithoutReplacingTheOldDatabase()
+    [ServerTheory]
+    [InlineData("DEFINE FIELD title ON custom TYPE string;")]
+    [InlineData("DEFINE TYPE status AS string;")]
+    public async Task CustomDefinitionsCancelCompactionWithoutReplacingTheOldDatabase(string definition)
     {
         await using var fixture = await ServerFixture.StartAsync();
         await using (var db = await SurrealConnection.OpenAsync(fixture.Manager.Connection!, "probe_test"))
-            (await db.RawQuery("DEFINE TABLE custom SCHEMALESS; DEFINE FIELD title ON custom TYPE string; CREATE custom:keep SET title='retain this';")).EnsureAllOks();
+            (await db.RawQuery($"DEFINE TABLE custom SCHEMALESS; {definition} CREATE custom:keep SET title='retain this';")).EnsureAllOks();
         await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Manager.CompactStorageAsync(fixture.Settings, "Local-CatalogTest"));
         Assert.False(fixture.Manager.HasCompactBackup);
         await using var original = await SurrealConnection.OpenAsync(fixture.Manager.Connection!, "probe_test");

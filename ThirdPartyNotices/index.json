@@ -299,7 +299,7 @@
   },
   {
     "Name": "ModelContextProtocol",
-    "Version": "2.4.0",
+    "Version": "2.4.1",
     "License": "Apache-2.0",
     "Scope": "同梱ライブラリ",
     "Description": "© Model Context Protocol a Series of LF Projects, LLC.\nAuthors: ModelContextProtocol",
@@ -310,7 +310,7 @@
   },
   {
     "Name": "ModelContextProtocol.AspNetCore",
-    "Version": "2.4.0",
+    "Version": "2.4.1",
     "License": "Apache-2.0",
     "Scope": "同梱ライブラリ",
     "Description": "© Model Context Protocol a Series of LF Projects, LLC.\nAuthors: ModelContextProtocol",
@@ -321,7 +321,7 @@
   },
   {
     "Name": "ModelContextProtocol.Core",
-    "Version": "2.4.0",
+    "Version": "2.4.1",
     "License": "Apache-2.0",
     "Scope": "同梱ライブラリ",
     "Description": "© Model Context Protocol a Series of LF Projects, LLC.\nAuthors: ModelContextProtocol",
@@ -376,14 +376,14 @@
   },
   {
     "Name": "System.Security.Cryptography.ProtectedData",
-    "Version": "11.0.0",
+    "Version": "11.0.1",
     "License": "MIT",
     "Scope": "同梱ライブラリ",
     "Description": "© Microsoft Corporation. All rights reserved.\nAuthors: Microsoft",
     "Source": "https://github.com/dotnet/dotnet",
     "Files": [
-      "System.Security.Cryptography.ProtectedData-11.0.0-LICENSE.txt",
-      "System.Security.Cryptography.ProtectedData-11.0.0-THIRD-PARTY-NOTICES.TXT"
+      "System.Security.Cryptography.ProtectedData-11.0.1-LICENSE.txt",
+      "System.Security.Cryptography.ProtectedData-11.0.1-THIRD-PARTY-NOTICES.TXT"
     ]
   },
   {
@@ -412,37 +412,37 @@
   },
   {
     "Name": "microsoft.netcore.app.runtime.win-x64",
-    "Version": "10.0.15",
+    "Version": "10.0.16",
     "License": "MIT / 同梱第三者通知",
     "Scope": "自己完結型配布に同梱",
     "Description": ".NET Foundation / Microsoftおよび各依存ソフトウェアの権利者。ライセンス原文と第三者通知を参照してください。",
     "Source": "https://github.com/dotnet/dotnet",
     "Files": [
-      "microsoft.netcore.app.runtime.win-x64-10.0.15-LICENSE.TXT",
-      "microsoft.netcore.app.runtime.win-x64-10.0.15-THIRD-PARTY-NOTICES.TXT"
+      "microsoft.netcore.app.runtime.win-x64-10.0.16-LICENSE.TXT",
+      "microsoft.netcore.app.runtime.win-x64-10.0.16-THIRD-PARTY-NOTICES.TXT"
     ]
   },
   {
     "Name": "microsoft.aspnetcore.app.runtime.win-x64",
-    "Version": "10.0.15",
+    "Version": "10.0.16",
     "License": "MIT / 同梱第三者通知",
     "Scope": "自己完結型配布に同梱",
     "Description": ".NET Foundation / Microsoftおよび各依存ソフトウェアの権利者。ライセンス原文と第三者通知を参照してください。",
     "Source": "https://github.com/dotnet/dotnet",
     "Files": [
-      "microsoft.aspnetcore.app.runtime.win-x64-10.0.15-LICENSE.txt",
-      "microsoft.aspnetcore.app.runtime.win-x64-10.0.15-THIRD-PARTY-NOTICES.TXT"
+      "microsoft.aspnetcore.app.runtime.win-x64-10.0.16-LICENSE.txt",
+      "microsoft.aspnetcore.app.runtime.win-x64-10.0.16-THIRD-PARTY-NOTICES.TXT"
     ]
   },
   {
     "Name": "microsoft.windowsdesktop.app.runtime.win-x64",
-    "Version": "10.0.15",
+    "Version": "10.0.16",
     "License": "MIT / 同梱第三者通知",
     "Scope": "自己完結型配布に同梱",
     "Description": ".NET Foundation / Microsoftおよび各依存ソフトウェアの権利者。ライセンス原文と第三者通知を参照してください。",
     "Source": "https://github.com/dotnet/dotnet",
     "Files": [
-      "microsoft.windowsdesktop.app.runtime.win-x64-10.0.15-LICENSE"
+      "microsoft.windowsdesktop.app.runtime.win-x64-10.0.16-LICENSE"
     ]
   },
   {
@@ -459,35 +459,35 @@
   },
   {
     "Name": "SurrealDB Server",
-    "Version": "3.3.5",
+    "Version": "4.0.2",
     "License": "Business Source License 1.1",
     "Scope": "初回に別途ダウンロード・別プロセス",
     "Description": "SurrealDb.NetクライアントのApache-2.0とは異なります。追加利用許諾・制限・Change Dateは原文を確認してください。本体インストーラにDB実行ファイルは含めません。",
-    "Source": "https://github.com/surrealdb/surrealdb/blob/v3.3.5/LICENSE",
+    "Source": "https://github.com/surrealdb/surrealdb/blob/v4.0.2/LICENSE",
     "Files": [
-      "SurrealDB-3.3.5-LICENSE.txt"
+      "SurrealDB-4.0.2-LICENSE.txt"
     ]
   },
   {
     "Name": "Python",
-    "Version": "3.14.10",
+    "Version": "3.14.11",
     "License": "PSF-2.0 / 同梱第三者通知",
     "Scope": "必要時に別途ダウンロード",
     "Description": "Pythonおよび構文解析用の実行環境。取得アーカイブにもライセンスを保持します。",
-    "Source": "https://www.python.org/downloads/release/python-31410/",
+    "Source": "https://www.python.org/downloads/release/python-31411/",
     "Files": [
-      "Python-3.14.10-LICENSE.txt"
+      "Python-3.14.11-LICENSE.txt"
     ]
   },
   {
     "Name": "tree-sitter",
-    "Version": "0.26.1",
+    "Version": "0.27.0",
     "License": "MIT",
     "Scope": "必要時に別途ダウンロード",
     "Description": "構文解析と各言語の文法。ダウンロードするwheelにも元のライセンスが含まれます。",
-    "Source": "https://pypi.org/project/tree-sitter/0.26.1/",
+    "Source": "https://pypi.org/project/tree-sitter/0.27.0/",
     "Files": [
-      "tree-sitter-0.26.1-LICENSE.txt"
+      "tree-sitter-0.27.0-LICENSE.txt"
     ]
   },
   {

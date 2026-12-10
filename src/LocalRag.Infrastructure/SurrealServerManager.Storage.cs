@@ -7,7 +7,7 @@ public sealed record StorageMaintenanceResult(long PreviousBytes, long CurrentBy
 public sealed partial class SurrealServerManager
 {
     private const long FreeReserve = 1024L * 1024 * 1024;
-    public bool HasCompactBackup => new StoreSwap(_directory).HasBackup;
+    public bool HasCompactBackup => new StoreSwap(_directory).HasBackup || new StoreSwap(_directory, engineUpgrade: true).HasBackup;
 
     public async Task<StorageMaintenanceResult> CompactStorageAsync(DatabaseSettings settings, string source,
         IProgress<string>? progress = null, CancellationToken token = default)
@@ -16,8 +16,11 @@ public sealed partial class SurrealServerManager
         try
         {
             RequireOwnedStorage(settings);
+            if (Status?.Version != SurrealServerInstaller.Version)
+                throw new InvalidOperationException($"DB整理には管理対象のSurrealDB {SurrealServerInstaller.Version}への移行が必要です。");
             var swap = new StoreSwap(_directory);
-            if (swap.Read() is not null) throw new InvalidOperationException("前回の整理で退避した旧DBが残っています。先に検索結果を確認してください。");
+            if (swap.Read() is not null || new StoreSwap(_directory, engineUpgrade: true).Read() is not null)
+                throw new InvalidOperationException("DB整理またはバージョン移行で退避した旧DBが残っています。先に検索結果を確認してください。");
             var drive = new DriveInfo(Path.GetPathRoot(_directory)!);
             if (drive.AvailableFreeSpace < 2 * FreeReserve) throw new IOException("DB整理を開始するには2 GiB以上の空きが必要です。");
             var exe = await _installer.EnsureInstalledAsync(progress, token).ConfigureAwait(false);
@@ -48,6 +51,7 @@ public sealed partial class SurrealServerManager
                     return new(originalSize, originalSize, false);
                 }
                 token.ThrowIfCancellationRequested();
+                MarkCurrentEngine(swap.Stage(id));
                 swap.Activate(id);
                 var status = await EnsureRunningCoreAsync(settings with { AutoStartServer = true }, progress, token, false).ConfigureAwait(false);
                 if (!status.ManagedByApplication) throw new InvalidOperationException("切替後のDBの所有権を確認できません。");
@@ -76,10 +80,11 @@ public sealed partial class SurrealServerManager
         try
         {
             RequireOwnedStorage(settings);
-            var swap = new StoreSwap(_directory);
+            var upgrade = new StoreSwap(_directory, engineUpgrade: true);
+            var swap = upgrade.HasBackup ? upgrade : new StoreSwap(_directory);
             if (swap.Read() is not { Phase: "ready" } journal)
                 throw new InvalidOperationException("確認済みの旧DBはありません。");
-            await VerifyMaintenanceIdentityAsync(Connection!, journal.Id, token).ConfigureAwait(false);
+            await VerifyMaintenanceIdentityAsync(Connection!, journal.Id, token, engineUpgrade: swap == upgrade).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             await Task.Run(() => swap.ReleaseBackup(journal.Id), CancellationToken.None).ConfigureAwait(false);
         }
@@ -93,18 +98,20 @@ public sealed partial class SurrealServerManager
             throw new InvalidOperationException("このアプリが管理するローカルDBに接続しているときだけ実行できます。");
     }
 
-    private static async Task WriteMaintenanceIdentityAsync(ServerConnection connection, Guid id, CancellationToken token)
+    private static async Task WriteMaintenanceIdentityAsync(ServerConnection connection, Guid id, CancellationToken token, bool engineUpgrade = false)
     {
         await using var db = await SurrealConnection.OpenAsync(connection, "application", token).ConfigureAwait(false);
-        var r = await db.RawQuery("UPSERT text_source_metadata:storage_maintenance_identity SET maintenance_id=$identity RETURN NONE;",
+        var row = engineUpgrade ? "engine_upgrade_v4_identity" : "storage_maintenance_identity";
+        var r = await db.RawQuery($"UPSERT text_source_metadata:{row} SET maintenance_id=$identity RETURN NONE;",
             new Dictionary<string, object?> { ["identity"] = id.ToString("N") }, token).ConfigureAwait(false);
         r.EnsureAllOks();
     }
 
-    internal static async Task VerifyMaintenanceIdentityAsync(ServerConnection connection, Guid expectedId, CancellationToken token)
+    internal static async Task VerifyMaintenanceIdentityAsync(ServerConnection connection, Guid expectedId, CancellationToken token, bool engineUpgrade = false)
     {
         await using var db = await SurrealConnection.OpenAsync(connection, "application", token).ConfigureAwait(false);
-        var r = await db.RawQuery("SELECT VALUE maintenance_id FROM text_source_metadata:storage_maintenance_identity;",
+        var row = engineUpgrade ? "engine_upgrade_v4_identity" : "storage_maintenance_identity";
+        var r = await db.RawQuery($"SELECT VALUE maintenance_id FROM text_source_metadata:{row};",
             cancellationToken: token).ConfigureAwait(false);
         r.EnsureAllOks();
         if (expectedId == Guid.Empty || r.GetValue<string[]>(0) is not [var actual] || actual != expectedId.ToString("N"))
@@ -134,7 +141,7 @@ public sealed partial class SurrealServerManager
         await StopOwnedCoreAsync(CancellationToken.None).ConfigureAwait(false);
         Connection?.Dispose(); Connection = null; Status = null;
     }
-    private async Task RecoverInterruptedCompactionAsync(int port, ServerOwnership? saved, CancellationToken token)
+    private async Task RecoverInterruptedCompactionAsync(int port, ServerOwnership? saved, CancellationToken token, StoreSwap? swap = null)
     {
         if (saved is not null && IsOwnedProcessAlive(saved))
         {
@@ -145,7 +152,7 @@ public sealed partial class SurrealServerManager
         }
         if (await IsPortOpenAsync(port, token).ConfigureAwait(false))
             throw new InvalidOperationException("別のDBが実行中のため整理の回復を延期します。");
-        new StoreSwap(_directory).Recover();
+        (swap ?? new StoreSwap(_directory)).Recover();
     }
     private static async Task GuardFreeSpaceAsync(DriveInfo drive, CancellationTokenSource copy)
     {

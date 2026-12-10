@@ -44,7 +44,7 @@ Excel・CSV・PDF・Word・テキスト・Markdown・ソースコードの取り
 - フォルダ・監視間隔・AI接続・用途別モデル設定の保存と復元。
 - AI接続先ごとのモデル一覧取得と、言語モデル・Embeddingモデルの個別選択。Lemonadeがクラウド／未確認と申告するモデルの拒否は継続します。
 - SurrealDBへの処理チェックポイント保存と再読み込み。
-- SurrealDB 3.3.5の自動ダウンロード・SHA-256検証・起動。終了時にDBを残すか停止するか選択可能。
+- SurrealDB 4.0.2の自動ダウンロード・SHA-256検証・起動。終了時にDBを残すか停止するか選択可能。
 - DBポート設定とDPAPIによる認証情報の保存。既存サーバーは終了対象にしません。
 - Embedding APIアダプター。Qwen3-Embedding-0.6B-GGUFで1,024次元の実応答とDiskANNとの結合診断に成功。
 - UTF-8、Shift-JIS、EUC-JP、ISO-2022-JP、中国語・韓国語の従来の文字コード、BOM付きUnicodeの自動判別。ルールごとの文字コード指定、低確度・不正入力の保留。
@@ -87,7 +87,7 @@ cd Local-RAG
 git switch dev
 ```
 
-.NET SDKは`global.json`で10.0.404を指定しています。NuGetパッケージは作業フォルダの`.packages`に復元されます。Windows x64を対象にビルドしてください。
+.NET SDKは`global.json`で10.0.405を指定しています。NuGetパッケージは作業フォルダの`.packages`に復元されます。Windows x64を対象にビルドしてください。
 
 ```powershell
 dotnet restore LocalRAG.slnx --locked-mode
@@ -95,14 +95,14 @@ dotnet build LocalRAG.slnx --configuration Release --no-restore
 dotnet test tests/LocalRag.Tests --configuration Release --no-build --no-restore
 ```
 
-実DBを使う12件のテストは、検証済みSurrealDB実行ファイルがあるtoolsフォルダを指定して実行します。未指定の場合はその12件をスキップし、DB統合の成功とは扱いません。
+実DBを使うテストは、検証済みSurrealDB実行ファイルがあるtoolsフォルダを指定して実行します。未指定の場合は実DBのテストをスキップし、DB統合の成功とは扱いません。
 
 ```powershell
 $env:LOCALRAG_TEST_TOOLS = Join-Path $PWD '.local/tools'
 dotnet test tests/LocalRag.Tests -c Release --no-build --logger 'trx;LogFileName=text-rag.trx' --results-directory TestResults
 ```
 
-フォルダには`surrealdb/3.3.5/surreal.exe`を配置します。後述の`db`診断を実行した場合は、その保存先の`tools`も指定できます。DBテストは一時保存先と空きポートを使います。
+フォルダには`surrealdb/4.0.2/surreal.exe`を配置します。3系列からの移行試験には`surrealdb/3.3.5/surreal.exe`も用意します。後述の`db`診断を実行した場合は、その保存先の`tools`も指定できます。DBテストは一時保存先と空きポートを使います。[利用者向けのDB更新手順](Documents/SettingsGuide.md#surrealdb-335から402への更新)
 
 ## 管理画面
 
@@ -143,7 +143,7 @@ dotnet run --project src/LocalRag.Desktop --configuration Release --no-build -- 
 
 同じ設定で再起動した場合は前回チェック開始から残りの間隔を待ち、次のチェックで待ち行列を再構築します。ファイルの工程チェックポイントは再利用します。チェック中断・期限超過・対象や優先度/保護期間の変更・旧監視形式からの移行時は直ちにチェックします。間隔のみの変更は前回チェック開始を基準に計算します。スリープ等で逃したチェックはまとめて1回だけ実行します。「今すぐ実行」は監視中・取り込み中でも使用でき、実行中のファイルを中断せず、待ち行列を更新します。「監視再開」と監視中の設定保存後には直ちに探索します。監視状態の保存・復元に失敗した場合は自動監視を停止して表示します。
 
-起動時にSurrealDBへ接続します。自動起動がON（既定）で、ローカルDBが未起動・未導入なら公式3.3.5を専用フォルダへ自動ダウンロードします（初回約307MiB）。ローカルDBポートは8000で、変更は再起動後に反映します。外部DBを使う場合は接続先（ws:// または wss://）と認証情報を設定します。外部接続先を指定するとローカルDBは起動せず、外部DBも終了しません。詳細は[設定ガイド](Documents/SettingsGuide.md)を参照してください。
+起動時にSurrealDBへ接続します。自動起動がON（既定）で、ローカルDBが未起動・未導入なら公式4.0.2を専用フォルダへ自動ダウンロードします（初回約274MiB）。ローカルDBポートは8000で、変更は再起動後に反映します。外部DBを使う場合は接続先（ws:// または wss://）と認証情報を設定します。外部接続先を指定するとローカルDBは起動せず、外部DBも終了しません。詳細は[設定ガイド](Documents/SettingsGuide.md)を参照してください。
 
 「アプリ終了時に、このアプリが起動したSurrealDBも終了する」は標準でONです。OFFを保存するとDBを残します。再起動時は同じ保存先の管理情報から接続と所有権を回復します。独立に起動された既存DBは停止しません。終了に時間がかかる場合も強制終了しません。旧組み込みDBの試験ファイルは自動移行・削除しません。
 

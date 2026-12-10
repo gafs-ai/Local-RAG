@@ -4,9 +4,9 @@ namespace LocalRag.Infrastructure;
 
 public sealed class SurrealServerInstaller(string toolsDirectory)
 {
-    public const string Version = "3.3.5";
-    public const string Sha256 = "fb859638bd875d658d483897d8d0c3eca6215e94a2946ff75693456b45e3bbbc";
-    public const string DownloadUrl = "https://github.com/surrealdb/surrealdb/releases/download/v3.3.5/surreal-v3.3.5.windows-amd64.exe";
+    public const string Version = "4.0.2";
+    public const string Sha256 = "f99d36bc5e527f483ef010eb8a35ba9f663a3ffc27a7238225823cf03391941c";
+    public const string DownloadUrl = $"https://github.com/surrealdb/surrealdb/releases/download/v{Version}/surreal-v{Version}.windows-amd64.exe";
     public string ExecutablePath { get; } = Path.Combine(Path.GetFullPath(toolsDirectory), "surrealdb", Version, "surreal.exe");
 
     public async Task<string> EnsureInstalledAsync(IProgress<string>? progress = null, CancellationToken token = default)
@@ -21,7 +21,7 @@ public sealed class SurrealServerInstaller(string toolsDirectory)
             return ExecutablePath;
         }
 
-        progress?.Report($"SurrealDB {Version} をダウンロードしています（約307 MiB、初回のみ）…");
+        progress?.Report($"SurrealDB {Version} をダウンロードしています（約274 MiB、初回のみ）…");
         var temporary = ExecutablePath + "." + Guid.NewGuid().ToString("N") + ".download";
         try
         {

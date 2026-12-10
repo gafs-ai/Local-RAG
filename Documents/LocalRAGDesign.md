@@ -49,7 +49,7 @@ AI接続は[複数AI接続先](AiConnections.md)を正とする。Lemonade、Ope
 |---|---|---|
 | 本体 | .NET 10 LTS / C# | SDK・ランタイムのバージョンを固定 |
 | UI | WPF + トレイアイコン | 高DPI、閉じる/再表示/終了、二重起動 |
-| DB | SurrealDB 3.3.5 / 別プロセス / SurrealKV | 固定版・SHA-256検証、自動起動、認証、所有プロセスの通常終了 |
+| DB | SurrealDB 4.0.2 / 別プロセス / SurrealKV | 固定版・SHA-256検証、自動起動、認証、所有プロセスの通常終了 |
 | ベクトル | SurrealDB内のDISKANN | 作成、追加、検索、削除、再起動、検索可能になる時点 |
 | AI | Lemonade Server | 実際のAPI、ローカルモデル、入力上限、JSON出力、STT時刻 |
 | 文書変換 | Python + Doclingを第一候補 | 日本語・表・画像・OCR・オフライン実行 |
@@ -58,7 +58,7 @@ AI接続は[複数AI接続先](AiConnections.md)を正とする。Lemonade、Ope
 
 旧構成の`SurrealDb.Embedded.SurrealKv 1.0.0`は内蔵エンジン3.0.5のためDISKANNを利用できなかった。ユーザーの追加指示に従い、公式Windows x64版SurrealDB 3.3.5を別プロセスとして実行し、`SurrealDb.Net 1.0.1`からHTTPで接続する構成へ変更した。HNSWや別DBへの置換は行わない。
 
-実機で自動導入・起動・通常終了、DiskANNの作成・検索・更新・削除、プロセス再起動後のチェックポイントとベクトル検索を確認済み。詳細は[技術検証記録](TechnicalValidation.md)の追補を参照。
+現行の開発版では4.0.2を使用する。管理対象の3.3.5のデータは同じディスクに複製し、複製側でエンジンを更新して認証とベクトル検索を検証する。更新が中断した場合には旧データを復元し、成功時にも旧データを手動で解放するまで保持する。外部DBのバージョンは運用者が管理する。[設定ガイド](SettingsGuide.md#surrealdb-335から402への更新)
 
 ## 4. 全体構成
 
@@ -103,7 +103,7 @@ DBデータファイルを開くのはSurrealDBプロセスのみ。常駐アプ
 
 1. アプリの設定を読み、保存先ごとの管理ロックを取得する。
 2. ポートが使用中なら、SurrealDBの版と認証を確認して接続する。認証情報がない場合は管理画面で設定できる。別サービスや非対応版であれば自動置換せず、エラーを表示する。
-3. 未起動なら`tools/surrealdb/3.3.5/surreal.exe`を確認する。なければ公式GitHub Releaseから取得し、固定SHA-256を照合してから配置する（約307MiB）。不一致・中断時は実行しない。既存ファイルのハッシュも起動前に確認する。
+3. 未起動なら`tools/surrealdb/4.0.2/surreal.exe`を確認する。なければ公式GitHub Releaseから取得し、固定SHA-256を照合してから配置する（約274MiB）。不一致・中断時は実行しない。既存ファイルのハッシュも起動前に確認する。
 4. 初回はランダムパスワードを生成し、Windows DPAPI CurrentUserで`server/credentials.dpapi`へ保存する。パスワードを設定JSON・コマンドライン・ログに書かない。子プロセス環境で渡す。
 5. SurrealDBを非表示の専用コンソール・低優先度で起動する。認証を必須とし、外部向けアドレスで待ち受けない。接続準備が整うまで待ち、タイムアウトを表示する。
 
@@ -323,7 +323,7 @@ ChatGPT Business内での利用を前提とし、Windowsデスクトップのロ
 
 - [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 - [SurrealDB .NET SDK](https://github.com/surrealdb/surrealdb.net)
-- [SurrealDB 3.3.5 release](https://github.com/surrealdb/surrealdb/releases/tag/v3.3.5)
+- [SurrealDB 4.0.2 release](https://github.com/surrealdb/surrealdb/releases/tag/v4.0.2)
 - [SurrealDB .NET接続設定](https://surrealdb.com/docs/reference/dotnet/core/create-a-new-connection)
 - [SurrealDB vector indexes](https://surrealdb.com/docs/learn/data-models/vector-search/vector-indexes)
 - [Lemonade API](https://lemonade-server.ai/docs/api/openai/)
@@ -597,7 +597,7 @@ MCP `fetch(id)`は既存の原文全文取得を継続し、加工後の子・�
 - 共通設定と拡張子別設定に方式・プロンプトを追加。カテゴリ別に子・親のプロンプトを指定可能。旧設定は既存IDと既定値で読み込める。新処理版v7で再索引し、旧版の結果は返さない。
 - Markdownの共通動作はLLMを使わない子結合と構造上の章を親にする方式。分類・整形の設定は独立。
 
-ソースコードの自動判定はC#（.cs）とPython（.py）を対象とする。C#はMicrosoft.CodeAnalysis.CSharp 5.12.0の構文木、Pythonは専用CPython 3.14.10のast.parseを使用する。対象コードを実行せず、関数・型/クラス・ファイルの単位と所属・行範囲を抽出する。型・関数の境界を正規表現やLLMの推測に任せない。言語を増やす場合はSourceCodeParserに解析実装を追加する。[Roslynの構文木](https://learn.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/work-with-syntax)、[Python AST](https://docs.python.org/3.14/library/ast.html)を参照。
+ソースコードの自動判定はC#（.cs）とPython（.py）を対象とする。C#はMicrosoft.CodeAnalysis.CSharp 5.12.0の構文木、Pythonは専用CPython 3.14.11のast.parseを使用する。対象コードを実行せず、関数・型/クラス・ファイルの単位と所属・行範囲を抽出する。型・関数の境界を正規表現やLLMの推測に任せない。言語を増やす場合はSourceCodeParserに解析実装を追加する。[Roslynの構文木](https://learn.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/work-with-syntax)、[Python AST](https://docs.python.org/3.14/library/ast.html)を参照。
 
 説明生成は各単位をモデルの入力上限内の断片へ分け、descriptionフィールドを持つJSONとして受け取る。断片ごとに進捗を永続化し、失敗時も直近の保存状態を維持する。各単位の説明を結合し、Embedding上限内で再分割して索引化する。埋め込み対象には原文コードを渡さない。検索結果の親は、その説明と元の単位の原文コード。ファイル説明も全断片から構成するが、一度に全体を俯瞰した要約ではない。説明の意味的な正確性は別途実モデル評価が必要。
 

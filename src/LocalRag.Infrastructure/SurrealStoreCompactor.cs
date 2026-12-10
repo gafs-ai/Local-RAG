@@ -8,7 +8,7 @@ using LocalRag.Core;
 namespace LocalRag.Infrastructure;
 
 /// <summary>Copies logical records, table/index definitions and the app-owned principal with pinned
-/// embedded SurrealDB 3.3.5 sessions. A temporary loopback /version listener initializes the empty
+/// embedded SurrealDB sessions. A temporary loopback /version listener initializes the empty
 /// candidate; document data is copied over anonymous pipes, never to a dump file.</summary>
 internal static class SurrealStoreCompactor
 {
@@ -42,7 +42,15 @@ internal static class SurrealStoreCompactor
                     await writer.ExecuteAsync($"USE NS {Id(ns.Name)}", token, isUse: true);
                     foreach (var db in ns.Databases)
                     {
-                        await writer.ExecuteAsync($"DEFINE DATABASE IF NOT EXISTS {Id(db.Name)}", token);
+                        // The candidate already has main/main. ALTER preserves its default ID and comment.
+                        var setup = ns.Name == "main" && db.Name == "main" ? "ALTER DATABASE" : "DEFINE DATABASE";
+                        await writer.ExecuteAsync($"{setup} {Id(db.Name)} COMPATIBILITY {db.Compatibility}", token);
+                    }
+                }
+                foreach (var ns in original.Namespaces)
+                {
+                    foreach (var db in ns.Databases)
+                    {
                         await UseAsync(writer, ns.Name, db.Name, token);
                         await UseAsync(reader, ns.Name, db.Name, token);
                         foreach (var table in db.Tables)
@@ -135,7 +143,7 @@ internal static class SurrealStoreCompactor
         System.Buffers.SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=");
 
     private sealed record Ns(string Name, List<Db> Databases);
-    private sealed record Db(string Name, List<Tbl> Tables);
+    private sealed record Db(string Name, int Compatibility, List<Tbl> Tables);
     private sealed record Tbl(string Name, string Definition, List<string> Indexes);
     private sealed record Catalog(List<Ns> Namespaces)
     {
@@ -155,8 +163,8 @@ internal static class SurrealStoreCompactor
         public static async Task<Catalog> ReadAsync(Shell shell, string user, CancellationToken token)
         {
             var root = await shell.ResultAsync("INFO FOR ROOT", token);
-            ExactKeys(root, "accesses", "config", "defaults", "namespaces", "nodes", "system", "users");
-            Empty(root, "accesses");
+            ExactKeys(root, "accesses", "buckets", "config", "defaults", "namespaces", "nodes", "system", "users");
+            Empty(root, "accesses", "buckets");
             var defaults = root.GetProperty("defaults"); ExactKeys(defaults, "database", "namespace");
             if (defaults.GetProperty("database").GetString() != "main" || defaults.GetProperty("namespace").GetString() != "main") throw Unsupported();
             var config = root.GetProperty("config"); ExactKeys(config, "QUERY_TIMEOUT");
@@ -165,21 +173,29 @@ internal static class SurrealStoreCompactor
             // An app-generated root account only; refuse rather than replacing extra users/grants or custom roles.
             if (user != "localrag" || users.GetProperty(user).GetString() != "DEFINE USER localrag ON ROOT PASSHASH '[REDACTED]' PASSSCRAM '[REDACTED]' ROLES OWNER DURATION FOR TOKEN 1h, FOR SESSION NONE") throw Unsupported();
             var catalog = new Catalog([]);
+            var namespaceDatabases = new List<(Ns Namespace, JsonElement Databases)>();
+            // SurrealQL USE NS retains the last database and may automatically create it in the new
+            // namespace. Enumerate every namespace before selecting any database, even on the source.
             foreach (var n in Fields(root.GetProperty("namespaces")))
             {
                 ValidateScope("NAMESPACE", n, n.Name == "main");
                 var ns = new Ns(n.Name, []); catalog.Namespaces.Add(ns);
                 await shell.ExecuteAsync($"USE NS {Id(ns.Name)}", token, isUse: true);
                 var nsInfo = await shell.ResultAsync("INFO FOR NS", token);
-                ExactKeys(nsInfo, "accesses", "databases", "users"); Empty(nsInfo, "accesses", "users");
-                foreach (var d in Fields(nsInfo.GetProperty("databases")))
+                ExactKeys(nsInfo, "accesses", "buckets", "databases", "users"); Empty(nsInfo, "accesses", "buckets", "users");
+                namespaceDatabases.Add((ns, nsInfo.GetProperty("databases")));
+            }
+            foreach (var (ns, databases) in namespaceDatabases)
+            {
+                foreach (var d in Fields(databases))
                 {
-                    ValidateScope("DATABASE", d, ns.Name == "main" && d.Name == "main");
-                    var db = new Db(d.Name, []); ns.Databases.Add(db);
-                    await UseAsync(shell, ns.Name, db.Name, token);
+                    await UseAsync(shell, ns.Name, d.Name, token);
                     var info = await shell.ResultAsync("INFO FOR DB", token);
-                    ExactKeys(info, "accesses", "analyzers", "apis", "buckets", "configs", "functions", "models", "modules", "params", "sequences", "tables", "users");
-                    Empty(info, "accesses", "analyzers", "apis", "buckets", "configs", "functions", "models", "modules", "params", "sequences", "users");
+                    ExactKeys(info, "accesses", "analyzers", "apis", "buckets", "compatibility", "configs", "extensions", "functions", "models", "params", "sequences", "tables", "types", "users");
+                    Empty(info, "accesses", "analyzers", "apis", "buckets", "configs", "extensions", "functions", "models", "params", "sequences", "types", "users");
+                    if (!info.GetProperty("compatibility").TryGetInt32(out var compatibility) || compatibility is not (3 or 4)) throw Unsupported();
+                    ValidateScope("DATABASE", d, ns.Name == "main" && d.Name == "main", $" COMPATIBILITY {compatibility}");
+                    var db = new Db(d.Name, compatibility, []); ns.Databases.Add(db);
                     foreach (var tab in Fields(info.GetProperty("tables")))
                     {
                         var name = Id(tab.Name);
@@ -207,18 +223,18 @@ internal static class SurrealStoreCompactor
             }
             return catalog;
         }
-        private static void ValidateScope(string kind, JsonProperty entry, bool isDefault)
+        private static void ValidateScope(string kind, JsonProperty entry, bool isDefault, string options = "")
         {
             var name = Id(entry.Name);
             var suffix = isDefault ? $" COMMENT 'Default {kind.ToLowerInvariant()} generated by SurrealDB'" : "";
             var actual = entry.Value.GetString();
-            if (actual != $"DEFINE {kind} {entry.Name}{suffix}" && actual != $"DEFINE {kind} {name}{suffix}") throw Unsupported();
+            if (actual != $"DEFINE {kind} {entry.Name}{options}{suffix}" && actual != $"DEFINE {kind} {name}{options}{suffix}") throw Unsupported();
         }
     }
 
     private static async Task BootstrapTargetAsync(string executable, string target, ServerCredentials credentials, CancellationToken token)
     {
-        // Only the empty candidate needs the normal 3.3.5 server bootstrap (main/main + default IDs + root).
+        // Only the empty candidate needs server bootstrap (main/main + default IDs + root).
         // It has no user data. Allow only /version, never normal API or query access. The source is never served.
         var helper = Path.Combine(AppContext.BaseDirectory, "LocalRag.ServerControl.exe");
         if (!File.Exists(helper)) throw new FileNotFoundException("DB終了用の補助プログラムが見つかりません。", helper);
@@ -275,7 +291,9 @@ internal static class SurrealStoreCompactor
                 start.Environment.Remove(key);
             start.Environment["NO_COLOR"] = "1";
             start.Environment["SURREAL_TELEMETRY_PROVIDER"] = "none";
-            foreach (var arg in new[] { "sql", "--endpoint", "surrealkv://" + store.Replace('\\', '/'), "--json", "--hide-welcome", "--log", "none" })
+            // An explicit namespace starts the CLI without a selected database. Otherwise the server
+            // default main/main can silently create a "main" database during namespace traversal.
+            foreach (var arg in new[] { "sql", "--endpoint", "surrealkv://" + store.Replace('\\', '/'), "--namespace", "main", "--json", "--hide-welcome", "--log", "none" })
                 start.ArgumentList.Add(arg);
             process = Process.Start(start) ?? throw new IOException("DB整理用のプロセスを開始できませんでした。");
             errorDrain = process.StandardError.BaseStream.CopyToAsync(Stream.Null);

@@ -13,6 +13,14 @@ foreach ($required in @('LocalRag.Desktop.exe','LocalRag.Mcp.exe','coreclr.dll',
 }
 if (!$UiExtension) { $UiExtension = Join-Path $repo '.local/.wix/extensions/WixToolset.UI.wixext/5.0.2/wixext5/WixToolset.UI.wixext.dll' }
 if (!(Test-Path -LiteralPath $UiExtension)) { throw 'Install WixToolset.UI.wixext/5.0.2 in .local first (see Documents/Distribution.md).' }
+# The shipped notices and corresponding source cover this exact WiX release.
+# Check file metadata before invoking a custom tool path.
+foreach ($tool in @($WixPath, $UiExtension)) {
+    $versionInfo = (Get-Item -LiteralPath $tool).VersionInfo
+    if ($versionInfo.FileVersionRaw -ne [version]'5.0.2.0') {
+        throw "Expected WiX Toolset and UI extension 5.0.2. Check the tool path: $tool"
+    }
+}
 $wixSource = Join-Path $repo '.local/installer-tools/WiX-5.0.2-source.zip'
 if (!(Test-Path -LiteralPath $wixSource)) {
     New-Item -ItemType Directory -Force (Split-Path $wixSource -Parent) | Out-Null

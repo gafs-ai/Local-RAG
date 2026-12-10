@@ -1,10 +1,10 @@
 [
   {
     "Name": "tree-sitter",
-    "Version": "0.26.1",
-    "FileName": "tree_sitter-0.26.1-cp314-cp314-win_amd64.whl",
-    "Url": "https://files.pythonhosted.org/packages/e9/da/2bc600b0e1aa6c6160abea62dfae4da8b7d934d45cb550e25553519c0d72/tree_sitter-0.26.1-cp314-cp314-win_amd64.whl",
-    "Sha256": "b1e079af889beed37ae2f8aa24078018ed63ff3bb566f47212a4f90d7990528e"
+    "Version": "0.27.0",
+    "FileName": "tree_sitter-0.27.0-cp314-cp314-win_amd64.whl",
+    "Url": "https://files.pythonhosted.org/packages/19/64/df1ff23d9481b75e608685fdc0eae9fd77f4b745e226f7f96c5533b091a5/tree_sitter-0.27.0-cp314-cp314-win_amd64.whl",
+    "Sha256": "9fd5b516aa6a499cc7bb43eb6e69694b41b8a09636c9bf201f9227391a013559"
   },
   {
     "Name": "tree-sitter-typescript",
